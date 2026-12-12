@@ -53,3 +53,6 @@ google-services.json
 .env
 .env.*
 !.env.example
+
+# Estadísticas locales de VS Code Counter
+.VSCodeCounter/
