@@ -46,6 +46,7 @@ export default function ScreenHome() {
     if (!obj) return lang === 'es' ? "No definido" : "Not defined";
     const o = obj.toLowerCase();
     if (lang === 'en') {
+      if (o.includes("mantener")) return "Maintain Weight"; // antes que "peso"
       if (o.includes("grasa") || o.includes("peso")) return "Lose Fat";
       if (o.includes("musculo") || o.includes("músculo") || o.includes("volumen")) return "Build Muscle";
       if (o.includes("fuerza")) return "Gain Strength";

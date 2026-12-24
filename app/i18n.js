@@ -1,4 +1,5 @@
 // i18n.js
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Localization from 'expo-localization';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
@@ -138,6 +139,30 @@ const resources = {
             fb_chest: "Pecho",
             fb_legs: "Pierna",
             fb_back: "Espalda",
+
+            // Cuenta, seguridad y notificaciones
+            security: "Seguridad",
+            change_password: "Cambiar contraseña",
+            update_password: "Actualizar contraseña",
+            enter_new_password: "Escribe tu nueva contraseña:",
+            update: "Actualizar",
+            pwd_min_length: "La contraseña debe tener al menos 6 caracteres.",
+            pwd_updated_success: "Tu contraseña fue actualizada.",
+            tab_admin: "Panel",
+            fill_credentials: "Escribe tu correo y contraseña.",
+            login_error: "Error al iniciar sesión",
+            email_label: "Correo electrónico",
+            email_placeholder: "correo@ejemplo.com",
+            password_label: "Contraseña",
+            logging_in: "INICIANDO SESIÓN...",
+            log_in: "INICIAR SESIÓN",
+            or: "O",
+            create_account: "CREAR CUENTA",
+            permission_denied: "Permiso denegado",
+            enable_notifications_settings: "Debes activar las notificaciones desde la configuración de tu teléfono.",
+            system_settings: "Configuración del sistema",
+            disable_notifications_settings: "Para desactivar las notificaciones por completo, hazlo desde los ajustes de tu dispositivo.",
+            default_athlete: "Atleta",
         }
     },
     en: {
@@ -276,6 +301,29 @@ const resources = {
             fb_chest: "Chest",
             fb_legs: "Legs",
             fb_back: "Back",
+
+            // Cuenta, seguridad y notificaciones
+            change_password: "Change password",
+            update_password: "Update password",
+            enter_new_password: "Enter your new password:",
+            update: "Update",
+            pwd_min_length: "Password must be at least 6 characters.",
+            pwd_updated_success: "Your password has been updated.",
+            tab_admin: "Panel",
+            fill_credentials: "Enter your email and password.",
+            login_error: "Login Error",
+            email_label: "Email",
+            email_placeholder: "email@example.com",
+            password_label: "Password",
+            logging_in: "LOGGING IN...",
+            log_in: "LOG IN",
+            or: "OR",
+            create_account: "CREATE ACCOUNT",
+            permission_denied: "Permission Denied",
+            enable_notifications_settings: "Turn on notifications from your phone settings.",
+            system_settings: "System Settings",
+            disable_notifications_settings: "To turn notifications off completely, use your device settings.",
+            default_athlete: "Athlete",
         }
     }
 };
@@ -294,6 +342,22 @@ i18n
         interpolation: {
             escapeValue: false,
         }
+    });
+
+// El idioma elegido por el usuario tiene prioridad sobre el del teléfono
+const LANGUAGE_KEY = '@app_language';
+
+AsyncStorage.getItem(LANGUAGE_KEY)
+    .then((guardado) => {
+        // eslint-disable-next-line import/no-named-as-default-member -- API estándar de i18next
+        if (guardado && guardado !== i18n.language) return i18n.changeLanguage(guardado);
+    })
+    .catch((error) => console.error("Error leyendo el idioma guardado:", error))
+    .finally(() => {
+        i18n.on('languageChanged', (idioma) => {
+            AsyncStorage.setItem(LANGUAGE_KEY, idioma)
+                .catch((error) => console.error("Error guardando el idioma:", error));
+        });
     });
 
 export default i18n;
