@@ -175,6 +175,19 @@ const resources = {
             delete_record_error: "No se pudo borrar el entrenamiento.",
             record_not_found: "El registro ya no existe.",
             invalid_set_msg: "Series y repeticiones deben ser mayores que 0, y el peso no puede ser negativo.",
+
+            // Restablecer contraseña
+            reset_password_title: "Restablecer contraseña",
+            reset_password_subtitle: "Escribe la nueva contraseña de tu cuenta.",
+            reset_password_validating: "Estamos validando tu enlace de recuperación...",
+            reset_password_new: "Nueva contraseña",
+            reset_password_confirm: "Confirmar contraseña",
+            error_password_length: "La contraseña debe tener al menos 6 caracteres.",
+            error_password_match: "Las contraseñas no coinciden.",
+            success_password_updated: "Tu contraseña fue actualizada. Ahora puedes iniciar sesión de nuevo.",
+            error_recovery_link: "No se pudo abrir el enlace de recuperación.",
+            saving: "GUARDANDO...",
+            cancel_and_logout: "Cancelar y volver al Login",
         }
     },
     en: {
@@ -348,6 +361,19 @@ const resources = {
             delete_record_error: "The workout could not be deleted.",
             record_not_found: "This record no longer exists.",
             invalid_set_msg: "Sets and reps must be greater than 0, and weight cannot be negative.",
+
+            // Restablecer contraseña
+            reset_password_title: "Reset password",
+            reset_password_subtitle: "Enter the new password for your account.",
+            reset_password_validating: "Checking your recovery link...",
+            reset_password_new: "New password",
+            reset_password_confirm: "Confirm password",
+            error_password_length: "Password must be at least 6 characters.",
+            error_password_match: "The passwords do not match.",
+            success_password_updated: "Your password has been updated. You can now sign in again.",
+            error_recovery_link: "The recovery link could not be opened.",
+            saving: "SAVING...",
+            cancel_and_logout: "Cancel and sign out",
         }
     }
 };
