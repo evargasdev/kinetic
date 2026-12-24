@@ -17,6 +17,11 @@ CREATE FUNCTION cron.alter_job(job_id bigint, active boolean) RETURNS void LANGU
 $$ UPDATE cron.job SET active = $2 WHERE jobid = $1 $$;
 INSERT INTO cron.job VALUES (1, 'recordatorio-kinetic-diario'), (2, 'notificaciones-diarias-kinetic');
 
+-- Sustituto mínimo de Supabase Storage
+CREATE SCHEMA storage;
+CREATE TABLE storage.buckets (id text PRIMARY KEY, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+INSERT INTO storage.buckets VALUES ('avatars', true, NULL, NULL);
+
 CREATE TABLE public.usuarios (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     usuario_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,

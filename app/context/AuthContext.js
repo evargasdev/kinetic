@@ -1,13 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { decode } from 'base64-arraybuffer';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import * as FileSystem from 'expo-file-system/legacy';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform } from 'react-native';
 import { supabase } from "../subapaseClient";
+import { cambiarAvatar } from "../utils/avatar";
 
 const OFFLINE_PROFILE_KEY = '@offline_user_profile';
 
@@ -20,8 +19,6 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
-
-const MIME_POR_EXTENSION = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic' };
 
 export const AuthContext = createContext({});
 
@@ -185,30 +182,15 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // 📷 ACTUALIZAR AVATAR
+  const fotoAnterior = user?.profile?.foto_url;
   const updateAvatar = useCallback(async (imageUri) => {
     const userId = user?.id;
     if (!userId) throw new Error("No hay sesión activa.");
 
-    const base64Data = await FileSystem.readAsStringAsync(imageUri, { encoding: 'base64' });
-    const fileExt = (imageUri.split('?')[0].split('.').pop() || 'jpg').toLowerCase();
-    const fileName = `${userId}/${Date.now()}.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(fileName, decode(base64Data), { contentType: MIME_POR_EXTENSION[fileExt] || 'image/jpeg', upsert: true });
-    if (uploadError) throw uploadError;
-
-    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(fileName);
-
-    const { error: profileError } = await supabase
-      .from("usuarios")
-      .update({ foto_url: urlData.publicUrl })
-      .eq("usuario_id", userId);
-    if (profileError) throw profileError;
-
-    updateUser({ profile: { foto_url: urlData.publicUrl } });
-    return urlData.publicUrl;
-  }, [user?.id, updateUser]);
+    const fotoUrl = await cambiarAvatar({ userId, imageUri, fotoAnterior });
+    updateUser({ profile: { foto_url: fotoUrl } });
+    return fotoUrl;
+  }, [user?.id, fotoAnterior, updateUser]);
 
   const logout = useCallback(async () => {
     try {

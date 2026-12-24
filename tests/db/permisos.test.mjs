@@ -98,3 +98,11 @@ test('queda un solo recordatorio diario activo', async () => {
   const { rows } = await db.query('SELECT jobname FROM cron.job WHERE active');
   assert.deepEqual(rows, [{ jobname: 'notificaciones-diarias-kinetic' }]);
 });
+
+test('el bucket de avatares tiene los mismos límites que la app', async () => {
+  const codigo = leer('../../app/utils/avatar.js');
+  const megas = Number(codigo.match(/MAX_BYTES = (\d+) \* 1024 \* 1024/)[1]);
+  const tipos = [...new Set(codigo.match(/image\/[a-z]+/g))].sort();
+  const { rows: [bucket] } = await db.query("SELECT file_size_limit::int AS limite, allowed_mime_types AS tipos FROM storage.buckets WHERE id = 'avatars'");
+  assert.deepEqual({ limite: bucket.limite, tipos: bucket.tipos.sort() }, { limite: megas * 1024 * 1024, tipos });
+});
