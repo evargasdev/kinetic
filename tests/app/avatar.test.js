@@ -51,9 +51,9 @@ test('si no se puede borrar la anterior, el cambio sigue siendo válido', async 
 });
 
 test('rechaza tipos no admitidos y archivos grandes antes de subir', async () => {
-  await expect(cambiar({ imageUri: 'file:///a.gif' })).rejects.toThrow('JPG, PNG, WebP o HEIC');
+  await expect(cambiar({ imageUri: 'file:///a.gif' })).rejects.toMatchObject({ clave: 'photo_type_error' });
   FileSystem.readAsStringAsync.mockResolvedValue('A'.repeat(Math.ceil((MAX_BYTES + 3) / 3) * 4));
-  await expect(cambiar()).rejects.toThrow('5 MB');
+  await expect(cambiar()).rejects.toMatchObject({ clave: 'photo_size_error' });
   expect(bucket.upload).not.toHaveBeenCalled();
 });
 

@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { TextInput } from "react-native-paper";
 import { supabase } from "../../subapaseClient";
+import { mensajeDeError } from "../../utils/errores";
 
 export default function LoginScreen({ navigation }) {
     const { t } = useTranslation();
@@ -33,7 +34,7 @@ export default function LoginScreen({ navigation }) {
             const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
             if (error) throw error;
         } catch (error) {
-            Alert.alert(t("login_error", "Login Error"), error.message);
+            Alert.alert(t("login_error", "Login Error"), mensajeDeError(error));
         } finally {
             setLoading(false);
         }
@@ -56,7 +57,7 @@ export default function LoginScreen({ navigation }) {
                 t("check_inbox_for_password_reset", "Check your inbox to reset your password.")
             );
         } catch (error) {
-            Alert.alert(t("error", "Error"), error.message);
+            Alert.alert(t("error", "Error"), mensajeDeError(error));
         }
     };
 

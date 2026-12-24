@@ -2,6 +2,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import fs from 'fs';
+import path from 'path';
 import { Alert } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
@@ -133,6 +135,19 @@ test('Panel, con un usuario desplegado', async () => {
   fireEvent.press(screen.getByLabelText('Beto, b@b.c, ATLETA'));
   expect(screen.getByRole('button', { name: 'ATLETA', selected: true })).toBeTruthy();
   revisar();
+});
+
+test('el panel explica por qué no puedes modificar tu propia cuenta', async () => {
+  const servidor = fs.readFileSync(path.join(__dirname, '../../supabase/functions/admin-panel/index.ts'), 'utf8');
+  const motivo = servidor.match(/userId === callerId\) \{\s*return error\('([^']+)', 400\)/)[1];
+  const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await abrir(Admin);
+  fireEvent.press(screen.getByLabelText('Beto, b@b.c, ATLETA'));
+  fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
+  supabase.functions.invoke = async () => ({ data: null, error: Object.assign(new Error('non-2xx'), { context: { status: 400, json: async () => ({ error: motivo }) } }) });
+  await act(async () => { await alerta.mock.calls[0][2][1].onPress(); });
+  expect(alerta).toHaveBeenLastCalledWith('Error', 'No puedes modificar tu propia cuenta de administrador.');
+  alerta.mockRestore();
 });
 
 describe('en inglés', () => {

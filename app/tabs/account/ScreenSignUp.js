@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { TextInput } from "react-native-paper";
 import { supabase } from "../../subapaseClient";
+import { mensajeDeError } from "../../utils/errores";
 
 export default function RegisterScreen({ navigation }) {
     const { t } = useTranslation();
@@ -62,7 +63,7 @@ export default function RegisterScreen({ navigation }) {
                 Alert.alert(t("signup_success"), t("signup_success_msg"));
             }
         } catch (error) {
-            Alert.alert(t("signup_error"), error.message);
+            Alert.alert(t("signup_error"), mensajeDeError(error));
         } finally {
             setLoading(false);
         }

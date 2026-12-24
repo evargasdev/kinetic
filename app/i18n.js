@@ -237,6 +237,22 @@ const resources = {
             suggest_legs_core_muscles: "Piernas completas y Abdomen",
             suggest_rest: "DESCANSO ACTIVO",
             suggest_rest_muscles: "Cardio ligero, Yoga o Movilidad",
+
+            // Errores del servidor (app/utils/errores.js)
+            err_credentials: "El correo o la contraseña no son correctos.",
+            err_email_not_confirmed: "Confirma tu cuenta con el enlace que te enviamos por correo.",
+            err_signup_disabled: "El registro de cuentas nuevas está cerrado.",
+            err_weak_password: "La contraseña es demasiado débil. Usa una más larga o más variada.",
+            err_same_password: "La nueva contraseña debe ser distinta de la actual.",
+            err_rate_limit: "Demasiados intentos. Espera unos minutos y vuelve a probar.",
+            err_email_rate_limit: "Se enviaron demasiados correos. Espera un rato y vuelve a probar.",
+            err_link_expired: "El enlace caducó o ya se usó. Pide uno nuevo.",
+            err_session: "Tu sesión caducó. Inicia sesión de nuevo.",
+            err_network: "No hay conexión. Revisa tu internet y vuelve a probar.",
+            err_forbidden: "No tienes permiso para hacer esto.",
+            err_own_account: "No puedes modificar tu propia cuenta de administrador.",
+            err_invalid_data: "Algún dato no es válido. Revísalo y vuelve a probar.",
+            err_unknown: "Algo salió mal. Vuelve a probar en unos minutos.",
         }
     },
     en: {
@@ -472,6 +488,22 @@ const resources = {
             suggest_legs_core_muscles: "Full Legs and Abs",
             suggest_rest: "ACTIVE REST",
             suggest_rest_muscles: "Light Cardio, Yoga or Mobility",
+
+            // Errores del servidor (app/utils/errores.js)
+            err_credentials: "The email or password is incorrect.",
+            err_email_not_confirmed: "Confirm your account using the link we emailed you.",
+            err_signup_disabled: "New sign-ups are closed.",
+            err_weak_password: "The password is too weak. Use a longer or more varied one.",
+            err_same_password: "The new password must be different from the current one.",
+            err_rate_limit: "Too many attempts. Wait a few minutes and try again.",
+            err_email_rate_limit: "Too many emails were sent. Wait a while and try again.",
+            err_link_expired: "The link has expired or was already used. Request a new one.",
+            err_session: "Your session has expired. Sign in again.",
+            err_network: "No connection. Check your internet and try again.",
+            err_forbidden: "You do not have permission to do this.",
+            err_own_account: "You cannot modify your own administrator account.",
+            err_invalid_data: "Some data is not valid. Check it and try again.",
+            err_unknown: "Something went wrong. Try again in a few minutes.",
         }
     }
 };

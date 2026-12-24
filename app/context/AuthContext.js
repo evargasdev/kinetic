@@ -8,6 +8,7 @@ import { Alert, Platform } from 'react-native';
 import i18n from "../i18n";
 import { supabase } from "../subapaseClient";
 import { cambiarAvatar } from "../utils/avatar";
+import { errorApp } from "../utils/errores";
 
 const OFFLINE_PROFILE_KEY = '@offline_user_profile';
 
@@ -186,7 +187,7 @@ export const AuthProvider = ({ children }) => {
   const fotoAnterior = user?.profile?.foto_url;
   const updateAvatar = useCallback(async (imageUri) => {
     const userId = user?.id;
-    if (!userId) throw new Error(i18n.t("no_session"));
+    if (!userId) throw errorApp("no_session");
 
     const fotoUrl = await cambiarAvatar({ userId, imageUri, fotoAnterior });
     updateUser({ profile: { foto_url: fotoUrl } });

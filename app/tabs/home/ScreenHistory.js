@@ -8,6 +8,7 @@ import traducciones from "../../../assets/data/traducciones.json"; // <-- DICCIO
 import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
 import { leerSerie } from "../../utils/entrenamiento";
+import { errorApp, mensajeDeError } from "../../utils/errores";
 import { fechaDeDiaSemana } from "../../utils/fechas";
 import ModalEditarRegistro from "./ModalEditarRegistro";
 
@@ -252,7 +253,7 @@ export default function ScreenHistory() {
       Alert.alert(t("success_logged"), t("workout_saved_msg"));
 
     } catch (error) {
-      Alert.alert(t("error_logged"), `${t("workout_save_error")}\n\n${error.message}`);
+      Alert.alert(t("error_logged"), `${t("workout_save_error")}\n\n${mensajeDeError(error)}`);
     }
   };
 
@@ -262,10 +263,10 @@ export default function ScreenHistory() {
       const { data, error } = await supabase.from("registro_progreso").delete().eq("id", id).select("id");
       if (error) throw error;
       // RLS no da error si la fila ya no existe o no es del usuario: devuelve 0 filas
-      if (!data?.length) throw new Error(t("record_not_found"));
+      if (!data?.length) throw errorApp("record_not_found");
       setHistorySessions(prev => prev.filter(r => r.id !== id));
     } catch (error) {
-      Alert.alert(t("error"), `${t("delete_record_error")}\n\n${error.message}`);
+      Alert.alert(t("error"), `${t("delete_record_error")}\n\n${mensajeDeError(error)}`);
     } finally {
       setBorrandoId(null);
     }

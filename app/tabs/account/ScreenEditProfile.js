@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, Touc
 
 import { AuthContext } from '../../context/AuthContext';
 import { supabase } from '../../subapaseClient';
+import { mensajeDeError } from '../../utils/errores';
 
 export default function ScreenEditProfile() {
   const { t } = useTranslation();
@@ -118,7 +119,7 @@ export default function ScreenEditProfile() {
       );
       
     } catch (error) {
-      Alert.alert(t("error"), t("saving_error") + error.message);
+      Alert.alert(t("error"), t("saving_error") + mensajeDeError(error));
     } finally {
       setIsSaving(false);
     }

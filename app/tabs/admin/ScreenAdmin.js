@@ -14,24 +14,22 @@ import {
 import { Searchbar } from "react-native-paper";
 import { AuthContext } from "../../context/AuthContext";
 import { supabase } from "../../subapaseClient";
+import { errorApp, mensajeDeError } from "../../utils/errores";
 
 const ADMIN_FUNCTION = "admin-panel";
+const ERROR_CUENTA_PROPIA = "No puedes modificar tu propia cuenta de administrador";
 
-// Llama a la Edge Function y lanza un Error con el mensaje real del servidor
-// (functions.invoke solo dice "non-2xx status code" si no se lee el cuerpo).
+// Llama a la Edge Function. functions.invoke solo dice "non-2xx status code":
+// el estado y el motivo reales están en la respuesta (error.context).
 const invocarAdmin = async (body) => {
   const { data, error } = await supabase.functions.invoke(ADMIN_FUNCTION, { method: "POST", body });
-  if (error) {
-    let mensaje = error.message;
-    try {
-      const detalle = await error.context?.json?.();
-      if (detalle?.error) mensaje = detalle.error;
-    } catch (_e) {
-      // cuerpo no JSON: se conserva el mensaje original
-    }
-    throw new Error(mensaje);
-  }
-  return data;
+  if (!error) return data;
+
+  const detalle = await error.context?.json?.().catch(() => null);
+  // Mismo texto que devuelve supabase/functions/admin-panel (una prueba lo comprueba)
+  if (detalle?.error === ERROR_CUENTA_PROPIA) throw errorApp("err_own_account");
+  if (detalle?.error) console.warn("admin-panel:", detalle.error);
+  throw Object.assign(error, { status: error.context?.status });
 };
 
 const TEXTOS_ADMIN = {
@@ -142,7 +140,7 @@ export default function ScreenAdmin() {
       setUsuarios(Array.isArray(data?.users) ? data.users : []);
     } catch (error) {
       console.error("Error cargando usuarios:", error.message);
-      Alert.alert("Error", error.message || i18n.t("panel_load_error"));
+      Alert.alert(i18n.t("panel_load_error"), mensajeDeError(error));
     } finally {
       setLoading(false);
     }
@@ -195,7 +193,7 @@ export default function ScreenAdmin() {
               if (error) throw error;
               Alert.alert(txt.exito, txt.enlace_enviado);
             } catch (err) {
-              Alert.alert("Error", err.message);
+              Alert.alert("Error", mensajeDeError(err));
             }
           },
         },
@@ -221,7 +219,7 @@ export default function ScreenAdmin() {
               Alert.alert(txt.exito, txt.rol_cambiado);
               cargarUsuarios();
             } catch (err) {
-              Alert.alert("Error", err.message);
+              Alert.alert("Error", mensajeDeError(err));
             }
           }
         }
@@ -248,7 +246,7 @@ export default function ScreenAdmin() {
               Alert.alert(txt.exito, txt.estado_cambiado);
               cargarUsuarios();
             } catch (err) {
-              Alert.alert("Error", err.message);
+              Alert.alert("Error", mensajeDeError(err));
             }
           }
         }
@@ -274,7 +272,7 @@ export default function ScreenAdmin() {
               Alert.alert(txt.exito, txt.eliminado);
               cargarUsuarios();
             } catch (err) {
-              Alert.alert("Error", err.message);
+              Alert.alert("Error", mensajeDeError(err));
             }
           },
         },

@@ -22,6 +22,7 @@ import { Switch } from "react-native-paper";
 import { AuthContext } from "../../context/AuthContext";
 import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
+import { mensajeDeError } from "../../utils/errores";
 
 // ⚡ NUEVO: Interruptor inteligente que lee los permisos reales del teléfono
 const NotificationSwitch = ({ t }) => {
@@ -130,7 +131,7 @@ export default function ProfileScreen() {
       await updateAvatar(result.assets[0].uri); 
       Alert.alert(t("success", "Success"), t("photo_updated", "Photo updated."));
     } catch (error) {
-      Alert.alert(t("error", "Error"), t("photo_error", "Upload failed: ") + error.message);
+      Alert.alert(t("error", "Error"), t("photo_error", "Upload failed: ") + mensajeDeError(error));
     } finally {
       setUploading(false);
     }
@@ -151,7 +152,7 @@ export default function ProfileScreen() {
       setModalVisible(false);
       setNewPassword("");
     } catch (error) {
-      Alert.alert(t("error", "Error"), error.message);
+      Alert.alert(t("error", "Error"), mensajeDeError(error));
     } finally {
       setIsUpdatingPwd(false);
     }

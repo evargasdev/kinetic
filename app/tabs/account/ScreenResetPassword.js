@@ -18,6 +18,7 @@ import { TextInput } from 'react-native-paper';
 
 import { AuthContext } from '../../context/AuthContext';
 import { supabase } from '../../subapaseClient';
+import { mensajeDeError } from '../../utils/errores';
 
 const parseParamsFromUrl = async () => {
   const url = await Linking.getInitialURL();
@@ -71,7 +72,7 @@ export default function ScreenResetPassword() {
         if (mounted) setSessionReady(true);
       } catch (error) {
         if (mounted) {
-          Alert.alert(tRef.current('error', 'Error'), error.message || tRef.current('error_recovery_link', 'No se pudo abrir el enlace de recuperación.'));
+          Alert.alert(tRef.current('error', 'Error'), `${tRef.current('error_recovery_link')}\n\n${mensajeDeError(error)}`);
         }
       } finally {
         if (mounted) setLoading(false);
@@ -101,7 +102,7 @@ export default function ScreenResetPassword() {
       await logout();
       setNeedsPasswordReset(false);
     } catch (error) {
-      Alert.alert(t('error', 'Error'), error.message);
+      Alert.alert(t('error', 'Error'), mensajeDeError(error));
     } finally {
       setSubmitting(false);
     }

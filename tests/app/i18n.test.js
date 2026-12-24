@@ -46,6 +46,11 @@ test('no hay textos escritos directamente en el código', () => {
   expect(fijos.filter((texto) => !permitidos.test(texto))).toEqual([]);
 });
 
+test('los avisos no muestran el mensaje original del servidor', () => {
+  const crudos = archivos.flatMap((s) => s.split('\n')).filter((l) => /Alert\.alert/.test(l) && /\.message/.test(l));
+  expect(crudos).toEqual([]);
+});
+
 test('recuerda el idioma elegido al volver a abrir la app', async () => {
   const primera = cargarI18n();
   await esperar();

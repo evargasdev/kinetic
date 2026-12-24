@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { supabase } from "../../subapaseClient";
+import { errorApp, mensajeDeError } from "../../utils/errores";
 import { leerSerie } from "../../utils/entrenamiento";
 
 const CAMPOS = [
@@ -36,10 +37,10 @@ export default function ModalEditarRegistro({ registro, nombre, onCerrar, onGuar
         .maybeSingle();
       if (error) throw error;
       // RLS no da error si la fila ya no existe o no es del usuario: devuelve 0 filas
-      if (!data) throw new Error(t("record_not_found"));
+      if (!data) throw errorApp("record_not_found");
       onGuardado(data);
     } catch (error) {
-      Alert.alert(t("error"), `${t("edit_record_error")}\n\n${error.message}`);
+      Alert.alert(t("error"), `${t("edit_record_error")}\n\n${mensajeDeError(error)}`);
       setGuardando(false);
     }
   };
