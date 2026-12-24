@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un push nuevo cancela la ejecución anterior de la misma rama
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: ${{ matrix.nombre }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: Lint
+            comando: npm run lint
+          - nombre: Typecheck
+            comando: npm run typecheck
+          - nombre: Dependencias
+            # Falla si hay versiones incompatibles o duplicadas de react-native
+            comando: npm ls react react-native
+          - nombre: Bundle de Android
+            comando: npx expo export --platform android --output-dir "$RUNNER_TEMP/bundle"
+    env:
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: ${{ matrix.nombre }}
+        run: ${{ matrix.comando }}
