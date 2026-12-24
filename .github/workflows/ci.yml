@@ -27,6 +27,11 @@ jobs:
             comando: npm run lint
           - nombre: Typecheck
             comando: npm run typecheck
+          - nombre: Pruebas de la app
+            comando: npm test
+          - nombre: Pruebas de la base
+            # Postgres en memoria: no se conecta a Supabase
+            comando: npm run test:db
           - nombre: Dependencias
             # Falla si hay versiones incompatibles o duplicadas de react-native
             comando: npm ls react react-native

@@ -8,7 +8,7 @@ import traducciones from "../../../assets/data/traducciones.json"; // <-- DICCIO
 import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
 import { leerSerie } from "../../utils/entrenamiento";
-import { fechaLocalISO } from "../../utils/fechas";
+import { fechaDeDiaSemana } from "../../utils/fechas";
 import ModalEditarRegistro from "./ModalEditarRegistro";
 
 
@@ -122,20 +122,6 @@ export default function ScreenHistory() {
     return { dayName, musclesStr };
   };
 
-  // Devuelve la fecha del día elegido en la semana actual, sin pasar de hoy:
-  // si el día elegido aún no llega (p. ej. viernes cuando hoy es martes),
-  // se usa el de la semana pasada para no registrar entrenamientos a futuro.
-  const obtenerFechaDeDiaSeleccionado = (diaKey) => {
-    const hoy = new Date();
-    const mapeoDias = { "SUN": 0, "MON": 1, "TUE": 2, "WED": 3, "THU": 4, "FRI": 5, "SAT": 6 };
-    let diferencia = mapeoDias[diaKey] - hoy.getDay();
-    if (diferencia > 0) diferencia -= 7;
-    const fechaResultado = new Date(hoy);
-    fechaResultado.setDate(hoy.getDate() + diferencia);
-    return fechaLocalISO(fechaResultado);
-  };
-
-
   useFocusEffect(
     useCallback(() => {
       fetchSupabaseHistory();
@@ -243,7 +229,7 @@ export default function ScreenHistory() {
         Alert.alert(t("incomplete_fields"), t("invalid_set_msg"));
         return;
       }
-      const fechaCalculada = obtenerFechaDeDiaSeleccionado(diaSeleccionado);
+      const fechaCalculada = fechaDeDiaSemana(diaSeleccionado);
 
       const nuevaEntrada = {
         usuario_id: user.id,

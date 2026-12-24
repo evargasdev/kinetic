@@ -1,0 +1,100 @@
+// Permisos de la base en un Postgres en memoria (PGlite). No se conecta a Supabase.
+import { PGlite } from '@electric-sql/pglite';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { after, before, beforeEach, test } from 'node:test';
+
+const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
+const MIGRACIONES = '../../supabase/migrations/';
+const ANA = '00000000-0000-0000-0000-00000000000a';
+const BETO = '00000000-0000-0000-0000-00000000000b';
+const SIN_PERMISO = { code: '42501' };
+const REGLA = { code: '23514' };
+
+let db;
+
+before(async () => {
+  db = new PGlite();
+  await db.exec(leer('./base.sql'));
+  const archivos = readdirSync(new URL(MIGRACIONES, import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
+  for (const archivo of archivos) await db.exec(leer(MIGRACIONES + archivo));
+});
+after(() => db.close());
+
+beforeEach(() => db.exec(`
+  TRUNCATE public.registro_progreso, public.usuarios, auth.users;
+  INSERT INTO auth.users VALUES ('${ANA}'), ('${BETO}');
+  INSERT INTO public.usuarios (usuario_id, nombre) VALUES ('${ANA}', 'Ana'), ('${BETO}', 'Beto');
+  INSERT INTO public.registro_progreso (usuario_id, nombre_ejercicio, peso_kg, repeticiones, series)
+    VALUES ('${ANA}', 'squat', 50, 10, 3), ('${BETO}', 'squat', 50, 10, 3);
+`));
+
+// Ejecuta como lo haría la API; devuelve las filas afectadas
+const como = (rol, uid, sql) => db.transaction(async (tx) => {
+  await tx.query("SELECT set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: rol })]);
+  await tx.exec(`SET LOCAL ROLE ${rol}`);
+  return (await tx.query(sql)).rows;
+});
+const ana = (sql) => como('authenticated', ANA, sql);
+const suspenderAna = () => como('service_role', null, `UPDATE public.usuarios SET activo = false WHERE usuario_id = '${ANA}' RETURNING id`);
+
+test('nadie puede cambiar su rol ni su estado', async () => {
+  await assert.rejects(ana("UPDATE public.usuarios SET rol = 'admin'"), SIN_PERMISO);
+  await assert.rejects(ana('UPDATE public.usuarios SET activo = true'), SIN_PERMISO);
+  await assert.rejects(ana('DELETE FROM public.usuarios'), SIN_PERMISO);
+  await assert.rejects(ana(`INSERT INTO public.usuarios (usuario_id, rol) VALUES ('${ANA}', 'admin')`), SIN_PERMISO);
+});
+
+test('sin sesión no se accede a los perfiles', async () => {
+  await assert.rejects(como('anon', null, 'SELECT * FROM public.usuarios'), SIN_PERMISO);
+});
+
+test('el panel (service_role) sí cambia rol y estado', async () => {
+  const filas = await como('service_role', null, `UPDATE public.usuarios SET rol = 'tester', activo = false WHERE usuario_id = '${ANA}' RETURNING rol`);
+  assert.deepEqual(filas, [{ rol: 'tester' }]);
+});
+
+test('cada usuario edita solo su perfil', async () => {
+  const filas = await ana("UPDATE public.usuarios SET nombre = 'X', foto_url = 'f', push_token = 't' RETURNING usuario_id");
+  assert.deepEqual(filas, [{ usuario_id: ANA }]);
+});
+
+test('la base acepta todos los objetivos y niveles que ofrece la app', async () => {
+  const pantalla = leer('../../app/tabs/account/ScreenEditProfile.js');
+  const opciones = (prefijo) => [...pantalla.matchAll(new RegExp(`id: "([^"]+)", labelKey: "${prefijo}`, 'g'))].map((m) => m[1]);
+  const objetivos = opciones('obj_');
+  const niveles = opciones('level_');
+  assert.equal(objetivos.length, 4);
+  assert.equal(niveles.length, 3);
+  for (const o of objetivos) assert.equal((await ana(`UPDATE public.usuarios SET objetivo = '${o}' RETURNING id`)).length, 1, o);
+  for (const n of niveles) assert.equal((await ana(`UPDATE public.usuarios SET nivel_experiencia = '${n}' RETURNING id`)).length, 1, n);
+});
+
+test('peso 0 permitido, negativo no', async () => {
+  const insertar = (peso) => ana(`INSERT INTO public.registro_progreso (usuario_id, nombre_ejercicio, peso_kg, repeticiones) VALUES ('${ANA}', 'pull-up', ${peso}, 5) RETURNING id`);
+  assert.equal((await insertar(0)).length, 1);
+  await assert.rejects(insertar(-1), REGLA);
+});
+
+test('editar y borrar entrenamientos afecta solo a los propios', async () => {
+  const editadas = await ana('UPDATE public.registro_progreso SET peso_kg = 60, repeticiones = 5, series = 2, pr_calculado_1rm = 70 RETURNING usuario_id, volumen_total::int AS volumen');
+  assert.deepEqual(editadas, [{ usuario_id: ANA, volumen: 600 }]);
+  await assert.rejects(ana(`UPDATE public.registro_progreso SET usuario_id = '${BETO}'`), SIN_PERMISO);
+  assert.equal((await ana('DELETE FROM public.registro_progreso RETURNING id')).length, 1);
+  const quedan = await como('service_role', null, 'SELECT usuario_id FROM public.registro_progreso');
+  assert.deepEqual(quedan, [{ usuario_id: BETO }]);
+});
+
+test('una cuenta suspendida solo puede leer su perfil', async () => {
+  assert.equal((await suspenderAna()).length, 1);
+  assert.deepEqual(await ana('SELECT activo FROM public.usuarios'), [{ activo: false }]);
+  assert.equal((await ana("UPDATE public.usuarios SET nombre = 'X' RETURNING id")).length, 0);
+  assert.equal((await ana('SELECT id FROM public.registro_progreso')).length, 0);
+  assert.equal((await ana('DELETE FROM public.registro_progreso RETURNING id')).length, 0);
+  await assert.rejects(ana(`INSERT INTO public.registro_progreso (usuario_id, peso_kg, repeticiones) VALUES ('${ANA}', 1, 1)`), SIN_PERMISO);
+});
+
+test('queda un solo recordatorio diario activo', async () => {
+  const { rows } = await db.query('SELECT jobname FROM cron.job WHERE active');
+  assert.deepEqual(rows, [{ jobname: 'notificaciones-diarias-kinetic' }]);
+});

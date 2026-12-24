@@ -7,3 +7,16 @@ export const fechaLocalISO = (date = new Date()) => {
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 };
+
+const DIAS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+// Devuelve la fecha del día elegido en la semana actual, sin pasar de hoy:
+// si el día elegido aún no llega (p. ej. viernes cuando hoy es martes),
+// se usa el de la semana pasada para no registrar entrenamientos a futuro.
+export const fechaDeDiaSemana = (dia, hoy = new Date()) => {
+  let diferencia = DIAS.indexOf(dia) - hoy.getDay();
+  if (diferencia > 0) diferencia -= 7;
+  const fecha = new Date(hoy);
+  fecha.setDate(hoy.getDate() + diferencia);
+  return fechaLocalISO(fecha);
+};
