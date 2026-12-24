@@ -163,6 +163,18 @@ const resources = {
             system_settings: "Configuración del sistema",
             disable_notifications_settings: "Para desactivar las notificaciones por completo, hazlo desde los ajustes de tu dispositivo.",
             default_athlete: "Atleta",
+
+            // Editar y borrar entrenamientos
+            edit: "Editar",
+            delete: "Borrar",
+            edit_record_title: "Editar entrenamiento",
+            save_changes_btn: "Guardar cambios",
+            edit_record_error: "No se pudieron guardar los cambios.",
+            delete_record_title: "Borrar entrenamiento",
+            delete_record_msg: "¿Borrar {{name}} del {{date}}? No se puede deshacer.",
+            delete_record_error: "No se pudo borrar el entrenamiento.",
+            record_not_found: "El registro ya no existe.",
+            invalid_set_msg: "Series y repeticiones deben ser mayores que 0, y el peso no puede ser negativo.",
         }
     },
     en: {
@@ -324,6 +336,18 @@ const resources = {
             system_settings: "System Settings",
             disable_notifications_settings: "To turn notifications off completely, use your device settings.",
             default_athlete: "Athlete",
+
+            // Editar y borrar entrenamientos
+            edit: "Edit",
+            delete: "Delete",
+            edit_record_title: "Edit workout",
+            save_changes_btn: "Save changes",
+            edit_record_error: "Your changes could not be saved.",
+            delete_record_title: "Delete workout",
+            delete_record_msg: "Delete {{name}} from {{date}}? This cannot be undone.",
+            delete_record_error: "The workout could not be deleted.",
+            record_not_found: "This record no longer exists.",
+            invalid_set_msg: "Sets and reps must be greater than 0, and weight cannot be negative.",
         }
     }
 };

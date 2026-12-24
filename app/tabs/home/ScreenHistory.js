@@ -7,7 +7,9 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, Touc
 import traducciones from "../../../assets/data/traducciones.json"; // <-- DICCIONARIO LOCAL
 import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
+import { leerSerie } from "../../utils/entrenamiento";
 import { fechaLocalISO } from "../../utils/fechas";
+import ModalEditarRegistro from "./ModalEditarRegistro";
 
 
 import { kineticService } from "../../../supabase/kineticService";
@@ -43,6 +45,8 @@ export default function ScreenHistory() {
   const [focusedField, setFocusedField] = useState(null);
 
   const [historySessions, setHistorySessions] = useState([]);
+  const [registroEditando, setRegistroEditando] = useState(null);
+  const [borrandoId, setBorrandoId] = useState(null);
   
   // NUEVO ESTADO: Para guardar el conteo real que viene de la función de Supabase
   const [totalSesionesDB, setTotalSesionesDB] = useState(0);
@@ -234,27 +238,18 @@ export default function ScreenHistory() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const numSeries = parseInt(form.series, 10);
-      const numReps = parseInt(form.repeticiones, 10);
-      const numPeso = parseFloat(form.peso.replace(",", "."));
-
-      if (!(numSeries > 0) || !(numReps > 0) || !(numPeso >= 0)) {
-        Alert.alert(t("incomplete_fields"), lang === 'es'
-          ? "Series y repeticiones deben ser mayores que 0, y el peso no puede ser negativo."
-          : "Sets and reps must be greater than 0, and weight cannot be negative.");
+      const datosSerie = leerSerie(form);
+      if (!datosSerie) {
+        Alert.alert(t("incomplete_fields"), t("invalid_set_msg"));
         return;
       }
-      const calculo1RM = numPeso * (1 + numReps / 30);
       const fechaCalculada = obtenerFechaDeDiaSeleccionado(diaSeleccionado);
 
       const nuevaEntrada = {
         usuario_id: user.id,
         ejercicio_api_id: selectedExercise.id?.toString() || null,
         nombre_ejercicio: selectedExercise.nombreOriginal, 
-        peso_kg: numPeso,
-        repeticiones: numReps,
-        series: numSeries,
-        pr_calculado_1rm: parseFloat(calculo1RM.toFixed(2)),
+        ...datosSerie,
         fecha: fechaCalculada 
       };
 
@@ -273,6 +268,32 @@ export default function ScreenHistory() {
     } catch (error) {
       Alert.alert(t("error_logged"), `${t("workout_save_error")}\n\n${error.message}`);
     }
+  };
+
+  const borrarRegistro = async (id) => {
+    try {
+      setBorrandoId(id);
+      const { data, error } = await supabase.from("registro_progreso").delete().eq("id", id).select("id");
+      if (error) throw error;
+      // RLS no da error si la fila ya no existe o no es del usuario: devuelve 0 filas
+      if (!data?.length) throw new Error(t("record_not_found"));
+      setHistorySessions(prev => prev.filter(r => r.id !== id));
+    } catch (error) {
+      Alert.alert(t("error"), `${t("delete_record_error")}\n\n${error.message}`);
+    } finally {
+      setBorrandoId(null);
+    }
+  };
+
+  const confirmarBorrado = (item) => {
+    Alert.alert(
+      t("delete_record_title"),
+      t("delete_record_msg", { name: traducirNombreEjercicio(item.nombre_ejercicio), date: item.fecha }),
+      [
+        { text: t("cancel"), style: "cancel" },
+        { text: t("delete"), style: "destructive", onPress: () => borrarRegistro(item.id) },
+      ]
+    );
   };
 
   const groupedHistory = historySessions.reduce((acc, curr) => {
@@ -316,6 +337,18 @@ export default function ScreenHistory() {
 
   return (
     <View style={styles.containerX}>
+      {registroEditando && (
+        <ModalEditarRegistro
+          key={registroEditando.id}
+          registro={registroEditando}
+          nombre={traducirNombreEjercicio(registroEditando.nombre_ejercicio)}
+          onCerrar={() => setRegistroEditando(null)}
+          onGuardado={(actualizado) => {
+            setHistorySessions(prev => prev.map(r => (r.id === actualizado.id ? actualizado : r)));
+            setRegistroEditando(null);
+          }}
+        />
+      )}
       <View style={styles.headeXr}>
         <Text style={styles.headerTitleX}>K I N E T I C</Text>
       </View>
@@ -592,8 +625,8 @@ export default function ScreenHistory() {
                   <Text style={styles.sesionVolTotal}>{diaInfo.volumenDia} kg</Text>
                 </View>
                 
-                {diaInfo.items.map((item, idx) => (
-                  <View key={idx} style={styles.historyRow}>
+                {diaInfo.items.map((item) => (
+                  <View key={item.id} style={styles.historyRow}>
                     <View style={styles.infoBox}>
                       <Text style={styles.exerciseName}>{traducirNombreEjercicio(item.nombre_ejercicio)}</Text>
                       <Text style={styles.exerciseDetail}>
@@ -603,6 +636,26 @@ export default function ScreenHistory() {
                     <View style={styles.ptsBadge}>
                       <Text style={styles.ptsText}>1RM: {item.pr_calculado_1rm || 0}</Text>
                     </View>
+                    <TouchableOpacity
+                      style={styles.rowAction}
+                      onPress={() => setRegistroEditando(item)}
+                      disabled={borrandoId === item.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("edit")}: ${traducirNombreEjercicio(item.nombre_ejercicio)}`}
+                    >
+                      <Ionicons name="pencil-outline" size={18} color="#88adff" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.rowAction}
+                      onPress={() => confirmarBorrado(item)}
+                      disabled={borrandoId === item.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("delete")}: ${traducirNombreEjercicio(item.nombre_ejercicio)}`}
+                    >
+                      {borrandoId === item.id
+                        ? <ActivityIndicator size="small" color="#ff716c" />
+                        : <Ionicons name="trash-outline" size={18} color="#ff716c" />}
+                    </TouchableOpacity>
                   </View>
                 ))}
               </View>
@@ -676,6 +729,7 @@ const styles = StyleSheet.create({
   inputFocused: { borderColor: "#88adff" },
   planningActions: { flexDirection: "row", justifyContent: "space-between", gap: 10, marginTop: 20 },
   cancelBtn: { flex: 1, padding: 12, borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: "#46484a" },
+  rowAction: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   cancelBtnText: { color: "#aaabad", fontFamily: "Manrope_600SemiBold" },
   savePlanBtn: { flex: 2, backgroundColor: "#88ff88", padding: 12, borderRadius: 10, alignItems: "center" },
   savePlanBtnText: { color: "#0c0e10", fontFamily: "Lexend_700Bold" },
