@@ -138,6 +138,7 @@ export default function ScreenEditProfile() {
 
         <Text style={styles.inputLabel}>{t("full_name")}</Text>
         <TextInput
+          accessibilityLabel={t("full_name")}
           style={styles.input}
           value={nombre}
           onChangeText={setNombre}
@@ -146,6 +147,7 @@ export default function ScreenEditProfile() {
 
         <Text style={styles.inputLabel}>{t("edit_age")}</Text>
         <TextInput
+          accessibilityLabel={t("edit_age")}
           style={styles.input}
           value={edad}
           onChangeText={setEdad}
@@ -157,6 +159,7 @@ export default function ScreenEditProfile() {
           <View style={{ flex: 1 }}>
             <Text style={styles.inputLabel}>{t("edit_weight")}</Text>
             <TextInput
+              accessibilityLabel={t("edit_weight")}
               style={styles.input}
               value={peso}
               onChangeText={setPeso}
@@ -167,6 +170,7 @@ export default function ScreenEditProfile() {
           <View style={{ flex: 1, marginLeft: 16 }}>
             <Text style={styles.inputLabel}>{t("edit_height")}</Text>
             <TextInput
+              accessibilityLabel={t("edit_height")}
               style={styles.input}
               value={altura}
               onChangeText={setAltura}
@@ -182,6 +186,8 @@ export default function ScreenEditProfile() {
         <View style={styles.pillRow}>
           {opcionesNivel.map((item) => (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ selected: nivel === item.id }}
               key={item.id}
               style={[styles.pill, nivel === item.id && styles.pillActive]}
               onPress={() => setNivel(item.id)}
@@ -196,6 +202,9 @@ export default function ScreenEditProfile() {
         <Text style={styles.inputLabel}>{t("workout_objective")}</Text>
         
         <TouchableOpacity 
+          accessibilityRole="button"
+          accessibilityLabel={`${t("workout_objective")}: ${objetivoActualSeleccionado ? t(objetivoActualSeleccionado.labelKey) : objetivo}`}
+          accessibilityState={{ expanded: isDropdownOpen }}
           style={styles.dropdownHeader} 
           onPress={() => setIsDropdownOpen(!isDropdownOpen)}
           activeOpacity={0.8}
@@ -214,6 +223,8 @@ export default function ScreenEditProfile() {
           <View style={styles.dropdownList}>
             {opcionesObjetivos.map((item) => (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityState={{ selected: objetivo === item.id }}
                 key={item.id}
                 style={[styles.dropdownItem, objetivo === item.id && styles.dropdownItemActive]}
                 onPress={() => {
@@ -232,7 +243,7 @@ export default function ScreenEditProfile() {
           </View>
         )}
 
-        <TouchableOpacity style={styles.saveBtn} onPress={guardarCambios} disabled={isSaving}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("save_changes")} accessibilityState={{ busy: isSaving }} style={styles.saveBtn} onPress={guardarCambios} disabled={isSaving}>
           {isSaving ? (
             <ActivityIndicator size="small" color="#0c0e10" />
           ) : (

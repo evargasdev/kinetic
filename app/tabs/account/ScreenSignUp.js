@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
     Alert,
     Keyboard,
@@ -15,6 +16,7 @@ import { TextInput } from "react-native-paper";
 import { supabase } from "../../subapaseClient";
 
 export default function RegisterScreen({ navigation }) {
+    const { t } = useTranslation();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [isSecure, setIsSecure] = useState(true);
@@ -71,7 +73,7 @@ export default function RegisterScreen({ navigation }) {
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.container}
         >
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
                 <ScrollView 
                     contentContainerStyle={styles.scrollContainer} 
                     showsVerticalScrollIndicator={false}
@@ -85,6 +87,7 @@ export default function RegisterScreen({ navigation }) {
                             <View style={styles.inputBlock}>
                                 <Text style={styles.label}>EMAIL</Text>
                                 <TextInput
+                                    accessibilityLabel="EMAIL"
                                     value={email}
                                     onChangeText={setEmail}
                                     underlineColor="white"
@@ -94,7 +97,7 @@ export default function RegisterScreen({ navigation }) {
                                     style={styles.input}
                                     placeholder="email@example.com"
                                     placeholderTextColor="#555"
-                                    left={<TextInput.Icon icon="account" color="#777" />}
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="account" color="#777" />}
                                     autoCapitalize="none"
                                     keyboardType="email-address"
                                 />
@@ -103,6 +106,7 @@ export default function RegisterScreen({ navigation }) {
                             <View style={styles.inputBlock}>
                                 <Text style={styles.label}>PASSWORD</Text>
                                 <TextInput
+                                    accessibilityLabel="PASSWORD"
                                     value={password}
                                     onChangeText={setPassword}
                                     underlineColor="white"
@@ -113,12 +117,12 @@ export default function RegisterScreen({ navigation }) {
                                     style={styles.input}
                                     placeholder="********"
                                     placeholderTextColor="#555"
-                                    left={<TextInput.Icon icon="lock" color="#777" />}
-                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#777" onPress={() => setIsSecure(!isSecure)} />}
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="lock" color="#777" />}
+                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#777" accessibilityLabel={isSecure ? t("show_password") : t("hide_password")} onPress={() => setIsSecure(!isSecure)} />}
                                 />
                             </View>
 
-                            <TouchableOpacity style={[styles.button, loading && styles.buttonDisabled]} onPress={handleRegister} disabled={loading}>
+                            <TouchableOpacity accessibilityRole="button" style={[styles.button, loading && styles.buttonDisabled]} onPress={handleRegister} disabled={loading}>
                                 <Text style={styles.buttonText}>{loading ? 'CREATING ACCOUNT...' : 'REGISTER'}</Text>
                             </TouchableOpacity>
 
@@ -130,7 +134,7 @@ export default function RegisterScreen({ navigation }) {
                                 <View style={styles.divider} />
                             </View>
 
-                            <TouchableOpacity style={styles.buttonLink} onPress={() => navigation.goBack()}>
+                            <TouchableOpacity accessibilityRole="button" style={styles.buttonLink} onPress={() => navigation.goBack()}>
                                 <Text style={styles.buttonLinkText}>ALREADY HAVE AN ACCOUNT?</Text>
                             </TouchableOpacity>
                         </View>

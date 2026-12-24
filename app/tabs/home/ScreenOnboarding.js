@@ -75,11 +75,11 @@ export default function ScreenOnboarding({ onFinish, storageKey = '@viewedOnboar
         </View>
 
         <View style={styles.buttonRow}>
-          <TouchableOpacity onPress={completeOnboarding}>
+          <TouchableOpacity accessibilityRole="button" onPress={completeOnboarding}>
             <Text style={styles.skipText}>{t('skip', 'Skip')}</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.nextButton} onPress={nextSlide}>
+          <TouchableOpacity accessibilityRole="button" style={styles.nextButton} onPress={nextSlide}>
             <Text style={styles.nextButtonText}>
               {currentIndex === slides.length - 1 ? t('start', 'Start') : t('next', 'Next')}
             </Text>

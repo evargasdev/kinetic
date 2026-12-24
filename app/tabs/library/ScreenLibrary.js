@@ -181,6 +181,7 @@ export default function ScreenLibrary() {
 
   const renderItem = ({ item }) => (
     <TouchableOpacity
+      accessibilityRole="button"
       style={styles.card}
       onPress={() => navigation.navigate("Más Detalles", { id: item.exerciseId || item.id })}
     >
@@ -229,6 +230,8 @@ export default function ScreenLibrary() {
             </Text>
 
             <Searchbar
+              accessibilityLabel={i18n.language === 'es' ? "Buscar ejercicios..." : "Search exercises..."}
+              clearAccessibilityLabel={i18n.t("clear_search")}
               placeholder={i18n.language === 'es' ? "Buscar ejercicios..." : "Search exercises..."}
               placeholderTextColor="#777"
               value={buscar}
@@ -246,6 +249,8 @@ export default function ScreenLibrary() {
               >
                 {CATEGORIES.map((cat) => (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: activeFilter === cat }}
                     key={cat}
                     style={[
                       styles.chip,

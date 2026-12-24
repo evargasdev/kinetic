@@ -8,7 +8,7 @@ import { ActivityIndicator, FlatList, Linking, StyleSheet, Text, TextInput, Touc
 const GymCard = React.memo(function GymCard({ item, isFavorite, onToggleFavorite, onOpenMaps, t }) {
     return (
         <View style={styles.gymCard}>
-            <TouchableOpacity style={styles.gymCardLeft} onPress={() => onOpenMaps(item)}>
+            <TouchableOpacity accessibilityRole="button" accessibilityHint={t("open_maps")} style={styles.gymCardLeft} onPress={() => onOpenMaps(item)}>
                 <MaterialIcons name="fitness-center" size={24} color="#88adff" />
                 <View style={{ marginLeft: 12, flex: 1 }}>
                     <Text style={styles.gymName} numberOfLines={1}>{item.name}</Text>
@@ -25,7 +25,7 @@ const GymCard = React.memo(function GymCard({ item, isFavorite, onToggleFavorite
             </TouchableOpacity>
 
             <View style={styles.actionsBox}>
-                <TouchableOpacity onPress={() => onToggleFavorite(item)} style={{ padding: 6 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${isFavorite ? t("remove_favorite") : t("add_favorite")}: ${item.name}`} hitSlop={6} onPress={() => onToggleFavorite(item)} style={{ padding: 6 }}>
                     <Ionicons
                         name={isFavorite ? "heart" : "heart-outline"}
                         size={24}
@@ -33,7 +33,7 @@ const GymCard = React.memo(function GymCard({ item, isFavorite, onToggleFavorite
                     />
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.mapsIconButton} onPress={() => onOpenMaps(item)}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${t("open_maps")}: ${item.name}`} hitSlop={6} style={styles.mapsIconButton} onPress={() => onOpenMaps(item)}>
                     <MaterialIcons name="directions" size={20} color="#0c0e10" />
                 </TouchableOpacity>
             </View>
@@ -207,7 +207,7 @@ export default function ScreenGym() {
                     <Text style={styles.sectionLabel}>
                         {showFavorites ? t("favorites_title") : t("gyms_nearby")}
                     </Text>
-                    <TouchableOpacity onPress={() => setShowFavorites(!showFavorites)}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={showFavorites ? t("view_nearby_gyms") : t("view_favorites")} hitSlop={12} onPress={() => setShowFavorites(!showFavorites)}>
                         <Ionicons
                             name={showFavorites ? "list" : "heart"}
                             size={22}
@@ -220,6 +220,7 @@ export default function ScreenGym() {
                 <View style={styles.searchContainer}>
                     <Ionicons name="search" size={18} color="#747578" />
                     <TextInput
+                        accessibilityLabel={t("search_gym_placeholder")}
                         style={styles.searchBar}
                         placeholder={t("search_gym_placeholder")}
                         placeholderTextColor="#46484a"
@@ -235,6 +236,8 @@ export default function ScreenGym() {
                         <View style={styles.radioRow}>
                             {[2, 5, 10].map((km) => (
                                 <TouchableOpacity 
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected: selectedRadio === km }}
                                     key={km} 
                                     style={[styles.radioBtn, selectedRadio === km && styles.radioBtnActive]} 
                                     onPress={() => setSelectedRadio(km)}
@@ -253,7 +256,7 @@ export default function ScreenGym() {
                         <Text style={styles.locationText}>
                             {search.trim().length > 0 ? t("wide_search_active") : t("gps_established")}
                         </Text>
-                        <TouchableOpacity onPress={getUserLocation} style={{ marginLeft: 'auto' }}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("refresh_location")} hitSlop={14} onPress={getUserLocation} style={{ marginLeft: 'auto' }}>
                             <Ionicons name="refresh" size={16} color="#88adff" />
                         </TouchableOpacity>
                     </View>
@@ -270,7 +273,7 @@ export default function ScreenGym() {
                     <View style={styles.centered}>
                         <MaterialIcons name="location-off" size={48} color="#747578" />
                         <Text style={styles.errorText}>{error}</Text>
-                        <TouchableOpacity style={styles.retryBtn} onPress={getUserLocation}>
+                        <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={getUserLocation}>
                             <Text style={styles.retryText}>{t("retry")}</Text>
                         </TouchableOpacity>
                     </View>

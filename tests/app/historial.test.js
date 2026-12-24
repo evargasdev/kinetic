@@ -6,7 +6,7 @@ import ScreenHistory from '../../app/tabs/home/ScreenHistory';
 import { supabase } from '../../app/subapaseClient';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => () => null);
+jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
 
 const REGISTRO = {
   id: 'r1', usuario_id: 'u1', nombre_ejercicio: 'Ejercicio Uno', fecha: '2026-01-05',

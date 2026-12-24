@@ -65,7 +65,7 @@ export default function LoginScreen({ navigation }) {
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.container}
         >
-            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+            <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
                 <ScrollView 
                     contentContainerStyle={styles.scrollContainer} 
                     showsVerticalScrollIndicator={false}
@@ -78,6 +78,7 @@ export default function LoginScreen({ navigation }) {
                             <View style={styles.inputBlock}>
                                 <Text style={styles.label}>{t("email_label", "EMAIL").toUpperCase()}</Text>
                                 <TextInput
+                                    accessibilityLabel={t("email_label", "EMAIL").toUpperCase()}
                                     value={email}
                                     onChangeText={setEmail}
                                     underlineColor="white"
@@ -87,7 +88,7 @@ export default function LoginScreen({ navigation }) {
                                     style={styles.input}
                                     placeholder={t("email_placeholder", "email@example.com")}
                                     placeholderTextColor="#555"
-                                    left={<TextInput.Icon icon="account" color="#777" />}
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="account" color="#777" />}
                                     autoCapitalize="none"
                                     keyboardType="email-address"
                                 />
@@ -96,6 +97,7 @@ export default function LoginScreen({ navigation }) {
                             <View style={styles.inputBlock}>
                                 <Text style={styles.label}>{t("password_label", "PASSWORD").toUpperCase()}</Text>
                                 <TextInput
+                                    accessibilityLabel={t("password_label", "PASSWORD").toUpperCase()}
                                     value={password}
                                     onChangeText={setPassword}
                                     underlineColor="white"
@@ -106,16 +108,16 @@ export default function LoginScreen({ navigation }) {
                                     style={styles.input}
                                     placeholder="********"
                                     placeholderTextColor="#555"
-                                    left={<TextInput.Icon icon="lock" color="#777" />}
-                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#777" onPress={() => setIsSecure(!isSecure)} />}
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="lock" color="#777" />}
+                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#777" accessibilityLabel={isSecure ? t("show_password") : t("hide_password")} onPress={() => setIsSecure(!isSecure)} />}
                                 />
                             </View>
 
-                            <TouchableOpacity onPress={handleResetPassword} style={styles.forgotPassword}>
+                            <TouchableOpacity accessibilityRole="button" onPress={handleResetPassword} style={styles.forgotPassword}>
                                 <Text style={styles.forgotPasswordText}>{t("forgot_password_question", "Forgot your password?")}</Text>
                             </TouchableOpacity>
 
-                            <TouchableOpacity style={[styles.button, loading && styles.buttonDisabled]} onPress={handleLogin} disabled={loading}>
+                            <TouchableOpacity accessibilityRole="button" style={[styles.button, loading && styles.buttonDisabled]} onPress={handleLogin} disabled={loading}>
                                 <Text style={styles.buttonText}>{loading ? t("logging_in", "LOGGING IN...") : t("log_in", "LOG IN")}</Text>
                             </TouchableOpacity>
 
@@ -127,7 +129,7 @@ export default function LoginScreen({ navigation }) {
                                 <View style={styles.divider} />
                             </View>
 
-                            <TouchableOpacity style={styles.buttonLink} onPress={() => navigation.navigate("Register")}>
+                            <TouchableOpacity accessibilityRole="button" style={styles.buttonLink} onPress={() => navigation.navigate("Register")}>
                                 <Text style={styles.buttonLinkText}>{t("create_account", "CREATE ACCOUNT")}</Text>
                             </TouchableOpacity>
                         </View>

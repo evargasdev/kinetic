@@ -56,6 +56,7 @@ const NotificationSwitch = ({ t }) => {
 
   return (
     <Switch 
+      accessibilityLabel={t("push_notifications", "Push Notifications")}
       value={isSwitchOn} 
       onValueChange={onToggleSwitch} 
       theme={{ colors: { primary: '#88adff' } }} 
@@ -194,7 +195,7 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
         <View style={styles.profileSection}>
-          <TouchableOpacity onPress={pickImage} style={styles.avatarContainer} disabled={uploading} activeOpacity={0.8}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("change_photo")} accessibilityState={{ busy: uploading }} onPress={pickImage} style={styles.avatarContainer} disabled={uploading} activeOpacity={0.8}>
             {avatarUrl ? (
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             ) : (
@@ -264,7 +265,7 @@ export default function ProfileScreen() {
             <NotificationSwitch t={t} />
           </View>
 
-          <TouchableOpacity style={styles.row} onPress={changeAppLanguage}>
+          <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={changeAppLanguage}>
             <View style={styles.rowLeft}>
               <MaterialIcons name="language" size={22} color="#88adff" />
               <View>
@@ -275,7 +276,7 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color="#747578" />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.row} onPress={() => navigation.navigate("Editar Perfil")}>
+          <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={() => navigation.navigate("Editar Perfil")}>
             <View style={styles.rowLeft}>
               <MaterialIcons name="person" size={22} color="#88adff" />
               <View>
@@ -286,7 +287,7 @@ export default function ProfileScreen() {
             <Ionicons name="chevron-forward" size={18} color="#747578" />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.row} onPress={() => setModalVisible(true)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={() => setModalVisible(true)}>
             <View style={styles.rowLeft}>
               <MaterialIcons name="security" size={22} color="#88adff" />
               <View>
@@ -299,19 +300,20 @@ export default function ProfileScreen() {
 
         </View>
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleSignOut}>
+        <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={handleSignOut}>
           <Ionicons name="log-out-outline" size={18} color="#ff716c" />
           <Text style={styles.logoutText}>{t("sign_out", "Sign Out")}</Text>
         </TouchableOpacity>
       </ScrollView>
 
-      <Modal visible={modalVisible} transparent animationType="fade">
+      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => { setModalVisible(false); setNewPassword(""); }}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContainer}>
             <Text style={styles.modalTitle}>{t("update_password", "Update Password")}</Text>
             <Text style={styles.modalSubtitle}>{t("enter_new_password", "Enter your new password:")}</Text>
             
             <TextInput
+              accessibilityLabel={t("enter_new_password", "Enter your new password:")}
               style={styles.modalInput}
               secureTextEntry
               placeholder="******"
@@ -322,11 +324,11 @@ export default function ProfileScreen() {
             />
             
             <View style={styles.modalButtons}>
-              <TouchableOpacity style={styles.modalBtnCancel} onPress={() => { setModalVisible(false); setNewPassword(""); }}>
+              <TouchableOpacity accessibilityRole="button" style={styles.modalBtnCancel} onPress={() => { setModalVisible(false); setNewPassword(""); }}>
                 <Text style={styles.modalBtnTextCancel}>{t("cancel", "Cancel")}</Text>
               </TouchableOpacity>
               
-              <TouchableOpacity style={styles.modalBtnSubmit} onPress={submitNewPassword} disabled={isUpdatingPwd}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("update", "Update")} style={styles.modalBtnSubmit} onPress={submitNewPassword} disabled={isUpdatingPwd}>
                 {isUpdatingPwd ? (
                   <ActivityIndicator size="small" color="#002052" />
                 ) : (

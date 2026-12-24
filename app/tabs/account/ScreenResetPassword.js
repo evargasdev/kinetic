@@ -117,7 +117,7 @@ export default function ScreenResetPassword() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
         <ScrollView 
           contentContainerStyle={styles.scrollContainer} 
           showsVerticalScrollIndicator={false}
@@ -134,6 +134,7 @@ export default function ScreenResetPassword() {
 
             <View style={styles.card}>
               <TextInput
+                accessibilityLabel={t('reset_password_new', 'Nueva contraseña')}
                 value={newPassword}
                 onChangeText={setNewPassword}
                 secureTextEntry
@@ -147,6 +148,7 @@ export default function ScreenResetPassword() {
                 disabled={!sessionReady || loading}
               />
               <TextInput
+                accessibilityLabel={t('reset_password_confirm', 'Confirmar contraseña')}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry
@@ -161,6 +163,7 @@ export default function ScreenResetPassword() {
               />
 
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={handleUpdatePassword}
                 disabled={!sessionReady || submitting || loading}
                 style={[styles.button, (!sessionReady || submitting || loading) && styles.buttonDisabled]}
@@ -170,7 +173,7 @@ export default function ScreenResetPassword() {
                 </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={handleCancelAndLogout} style={styles.linkButton}>
+              <TouchableOpacity accessibilityRole="button" onPress={handleCancelAndLogout} style={styles.linkButton}>
                 <Text style={styles.linkText}>{t('cancel_and_logout', 'Cancelar y volver al Login')}</Text>
               </TouchableOpacity>
             </View>

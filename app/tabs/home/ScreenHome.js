@@ -226,7 +226,7 @@ export default function ScreenHome() {
         </View>
       </View>
 
-      <TouchableOpacity style={styles.progressWidget} onPress={() => navigation.navigate("PROGRESS")} >
+      <TouchableOpacity accessibilityRole="button" style={styles.progressWidget} onPress={() => navigation.navigate("PROGRESS")} >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <AwesomeIcon name="trending-up" size={22} color="#88adff" />
           <Text style={styles.progressWidgetText}>{lang === 'es' ? "Ver análisis detallado de progreso" : "View detailed progress analysis"}</Text>
@@ -241,6 +241,7 @@ export default function ScreenHome() {
         ) : (
           historyData.map((session, idx) => (
             <TouchableOpacity 
+              accessibilityRole="button"
               key={idx} 
               style={styles.historyItem} 
               onPress={() => navigation.navigate("PROGRESS", { date: session.day })}
@@ -265,17 +266,17 @@ export default function ScreenHome() {
 
       <Text style={styles.sectionTitle}>{t("quick_access", lang === 'es' ? "Accesos Rápidos Kinetic" : "Kinetic Quick Access")}</Text>
       <View style={styles.quickAccessRow}>
-        <TouchableOpacity style={styles.quickBtn} onPress={() => navigation.navigate("LIBRARY")}>
+        <TouchableOpacity accessibilityRole="button" style={styles.quickBtn} onPress={() => navigation.navigate("LIBRARY")}>
           <AwesomeIcon name="weight-lifter" size={24} color="#0c0e10" />
           <Text style={styles.quickBtnText}>{t("btn_start", lang === 'es' ? "EMPEZAR" : "START").toUpperCase()}</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.quickBtn} onPress={() => navigation.navigate("GYMS")}>
+        <TouchableOpacity accessibilityRole="button" style={styles.quickBtn} onPress={() => navigation.navigate("GYMS")}>
           <AwesomeIcon name="map-marker" size={24} color="#0c0e10" />
           <Text style={styles.quickBtnText}>{t("tab_gyms", lang === 'es' ? "GIMNASIOS" : "GYMS").toUpperCase()}</Text>
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.quickBtn} onPress={() => navigation.navigate("ScreenCalculator")}> 
+        <TouchableOpacity accessibilityRole="button" style={styles.quickBtn} onPress={() => navigation.navigate("ScreenCalculator")}> 
           <AwesomeIcon name="calculator" size={24} color="#0c0e10" />
           <Text style={styles.quickBtnText}>{t("btn_calc_pr", lang === 'es' ? "CALCULAR PR" : "CALC PR").toUpperCase()}</Text>
         </TouchableOpacity>

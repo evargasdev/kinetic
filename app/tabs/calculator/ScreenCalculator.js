@@ -75,11 +75,13 @@ export default function ScreenCalculator() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
         <View style={{ flex: 1 }}>
           {/* HEADER SE QUEDA FIJO ARRIBA */}
           <View style={styles.header}>
             <TouchableOpacity 
+              accessibilityRole="button"
+              accessibilityLabel={i18n.t("back")}
               style={styles.backButton} 
               onPress={() => navigation.goBack()}
               activeOpacity={0.7}
@@ -112,6 +114,7 @@ export default function ScreenCalculator() {
               <View style={styles.inputBlock}>
                 <Text style={styles.label}>{txt.peso_label}</Text>
                 <TextInput
+                  accessibilityLabel={txt.peso_label}
                   style={styles.input}
                   keyboardType="numeric"
                   placeholder={txt.peso_placeholder}
@@ -127,6 +130,7 @@ export default function ScreenCalculator() {
               <View style={styles.inputBlock}>
                 <Text style={styles.label}>{txt.reps_label}</Text>
                 <TextInput
+                  accessibilityLabel={txt.reps_label}
                   style={styles.input}
                   keyboardType="numeric"
                   placeholder="0"
@@ -139,13 +143,13 @@ export default function ScreenCalculator() {
                 />
               </View>
 
-              <TouchableOpacity style={styles.button} onPress={calculate1RM} activeOpacity={0.8}>
+              <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={calculate1RM} activeOpacity={0.8}>
                 <Text style={styles.buttonText}>{txt.btn_calcular.toUpperCase()}</Text>
               </TouchableOpacity>
             </View>
 
             {/* PANEL DE RESULTADO */}
-            <View style={styles.resultCard}>
+            <View style={styles.resultCard} accessible accessibilityLiveRegion="polite">
               <Text style={styles.resultLabel}>{txt.resultado_label}</Text>
               <Text style={styles.result}>{result}</Text>
               <Text style={styles.resultLabel}>{txt.unidad}</Text>

@@ -251,6 +251,9 @@ export default function ScreenAdmin() {
     return (
       <View style={[styles.userCard, estaBaneado && styles.cardBanned]}>
         <TouchableOpacity 
+          accessibilityRole="button"
+          accessibilityLabel={`${item.nombre || "Atleta Anónimo"}, ${userEmail}, ${estaBaneado ? "SUSPENDED" : etiquetaRol}`}
+          accessibilityState={{ expanded: isExpanded }}
           activeOpacity={0.8} 
           onPress={() => setExpandedUser(isExpanded ? null : item.id)}
           style={styles.cardHeaderPress}
@@ -279,6 +282,8 @@ export default function ScreenAdmin() {
     <Text style={styles.detailsText}>ASIGNAR ROL:</Text>
     <View style={styles.actionsGrid}>
       <TouchableOpacity 
+        accessibilityRole="button"
+        accessibilityState={{ selected: rolActual === 'user' }}
         style={[styles.actionBtn, rolActual === 'user' ? styles.btnRoleActive : styles.btnOutline]} 
         // CAMBIADO: item.userId en lugar de item.id
         onPress={() => asignarRol(item.userId, 'user', item.nombre)} 
@@ -287,6 +292,8 @@ export default function ScreenAdmin() {
       </TouchableOpacity>
 
       <TouchableOpacity 
+        accessibilityRole="button"
+        accessibilityState={{ selected: rolActual === 'tester' }}
         style={[styles.actionBtn, rolActual === 'tester' ? styles.btnRoleActive : styles.btnOutline]} 
         // CAMBIADO: item.userId en lugar de item.id
         onPress={() => asignarRol(item.userId, 'tester', item.nombre)}
@@ -295,6 +302,8 @@ export default function ScreenAdmin() {
       </TouchableOpacity>
 
       <TouchableOpacity 
+        accessibilityRole="button"
+        accessibilityState={{ selected: rolActual === 'admin' }}
         style={[styles.actionBtn, rolActual === 'admin' ? styles.btnRoleActive : styles.btnOutline]} 
         // CAMBIADO: item.userId en lugar de item.id
         onPress={() => asignarRol(item.userId, 'admin', item.nombre)}
@@ -307,6 +316,7 @@ export default function ScreenAdmin() {
 
     <View style={styles.actionsGrid}>
       <TouchableOpacity 
+        accessibilityRole="button"
         style={styles.actionBtn} 
         onPress={() => forzarRestablecimiento(item.email || item.correo, item.nombre)}
       >
@@ -314,6 +324,7 @@ export default function ScreenAdmin() {
       </TouchableOpacity>
 
       <TouchableOpacity 
+        accessibilityRole="button"
         style={[styles.actionBtn, estaBaneado ? styles.btnSuccess : styles.btnWarning]} 
         // CAMBIADO: item.userId en lugar de item.id
         onPress={() => toggleSuspensionUsuario(item.userId, estaBaneado, item.nombre)}
@@ -324,6 +335,7 @@ export default function ScreenAdmin() {
       </TouchableOpacity>
 
       <TouchableOpacity 
+        accessibilityRole="button"
         style={[styles.actionBtn, styles.btnDanger]} 
         // CAMBIADO: item.userId en lugar de item.id
         onPress={() => eliminarUsuario(item.userId, item.nombre)}
@@ -341,7 +353,7 @@ export default function ScreenAdmin() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>K I N E T I C  •  C O N S O L E</Text>
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+        <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={handleLogout}>
           <Text style={styles.logoutText}>{txt.salir}</Text>
         </TouchableOpacity>
       </View>
@@ -369,6 +381,8 @@ export default function ScreenAdmin() {
         </View>
 
         <Searchbar
+          accessibilityLabel={txt.buscar_placeholder}
+          clearAccessibilityLabel={i18n.t("clear_search")}
           placeholder={txt.buscar_placeholder}
           placeholderTextColor="#555"
           value={buscar}
@@ -381,6 +395,8 @@ export default function ScreenAdmin() {
         <View style={styles.chipsContainer}>
           {["all", "admin", "tester", "user"].map((role) => (
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ selected: filtroRol === role }}
               key={role}
               style={[styles.chip, filtroRol === role && styles.chipActive]}
               onPress={() => setFiltroRol(role)}

@@ -71,7 +71,7 @@ export default function ModalEditarRegistro({ registro, nombre, onCerrar, onGuar
             <TouchableOpacity style={styles.cancelar} onPress={cerrar} disabled={guardando} accessibilityRole="button">
               <Text style={styles.cancelarTexto}>{t("cancel_btn")}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.guardar} onPress={guardar} disabled={guardando} accessibilityRole="button">
+            <TouchableOpacity accessibilityLabel={t("save_changes_btn")} style={styles.guardar} onPress={guardar} disabled={guardando} accessibilityRole="button">
               {guardando
                 ? <ActivityIndicator size="small" color="#0c0e10" />
                 : <Text style={styles.guardarTexto}>{t("save_changes_btn")}</Text>}

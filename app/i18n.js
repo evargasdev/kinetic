@@ -190,6 +190,20 @@ const resources = {
             error_recovery_link: "No se pudo abrir el enlace de recuperación.",
             saving: "GUARDANDO...",
             cancel_and_logout: "Cancelar y volver al Login",
+
+            // Etiquetas para lectores de pantalla
+            back: "Volver",
+            show_password: "Mostrar contraseña",
+            hide_password: "Ocultar contraseña",
+            clear_search: "Borrar búsqueda",
+            add_favorite: "Añadir a favoritos",
+            remove_favorite: "Quitar de favoritos",
+            open_maps: "Abrir en mapas",
+            view_favorites: "Ver favoritos",
+            view_nearby_gyms: "Ver gimnasios cercanos",
+            refresh_location: "Actualizar ubicación",
+            remove_exercise: "Quitar ejercicio",
+            change_photo: "Cambiar foto de perfil",
         }
     },
     en: {
@@ -378,6 +392,20 @@ const resources = {
             error_recovery_link: "The recovery link could not be opened.",
             saving: "SAVING...",
             cancel_and_logout: "Cancel and sign out",
+
+            // Etiquetas para lectores de pantalla
+            back: "Back",
+            show_password: "Show password",
+            hide_password: "Hide password",
+            clear_search: "Clear search",
+            add_favorite: "Add to favorites",
+            remove_favorite: "Remove from favorites",
+            open_maps: "Open in maps",
+            view_favorites: "View favorites",
+            view_nearby_gyms: "View nearby gyms",
+            refresh_location: "Refresh location",
+            remove_exercise: "Remove exercise",
+            change_photo: "Change profile photo",
         }
     }
 };

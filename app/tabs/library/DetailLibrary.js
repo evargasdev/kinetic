@@ -49,7 +49,7 @@ export default function DetailLibrary({ route }) {
         <Text style={styles.stepText}>
           {i18n.language === 'es' ? "No se pudo cargar el ejercicio." : "Could not load the exercise."}
         </Text>
-        <TouchableOpacity onPress={() => setReintento((n) => n + 1)} style={{ marginTop: 16 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => setReintento((n) => n + 1)} style={{ marginTop: 16 }}>
           <Text style={[styles.cardTitle, { color: '#88adff' }]}>
             {i18n.language === 'es' ? "Reintentar" : "Retry"}
           </Text>
@@ -77,7 +77,7 @@ export default function DetailLibrary({ route }) {
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
           
-          <Image source={{ uri: ejercicios.gifUrl }} style={styles.image} />
+          <Image accessible accessibilityRole="image" accessibilityLabel={ejercicios.name} source={{ uri: ejercicios.gifUrl }} style={styles.image} />
 
           <Text style={styles.title}>{(ejercicios.name || "").toUpperCase()}</Text>
 

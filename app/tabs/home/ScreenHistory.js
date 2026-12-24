@@ -347,7 +347,7 @@ export default function ScreenHistory() {
 
         {!isLogging && (
           <>
-            <TouchableOpacity style={styles.primaryLogBtn} onPress={openExerciseSelector}>
+            <TouchableOpacity accessibilityRole="button" style={styles.primaryLogBtn} onPress={openExerciseSelector}>
               <AwesomeIcon name="plus" size={20} color="#0c0e10" />
               <Text style={styles.primaryLogBtnText}>{t("register_workout_btn")}</Text>
             </TouchableOpacity>
@@ -385,6 +385,8 @@ export default function ScreenHistory() {
                 const esSeleccionado = diaSeleccionado === dayKey;
                 return (
                   <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: esSeleccionado }}
                     key={dayKey}
                     style={[styles.dayCardFijo, esSeleccionado && styles.dayCardActive]}
                     onPress={() => setDiaSeleccionado(dayKey)}
@@ -408,6 +410,8 @@ export default function ScreenHistory() {
                     const estaActivo = selectedCategories.includes(cat);
                     return (
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: estaActivo }}
                         key={cat}
                         style={[styles.pillFilterBtn, estaActivo && styles.pillFilterBtnActive]}
                         onPress={() => handleToggleCategory(cat)}
@@ -422,6 +426,7 @@ export default function ScreenHistory() {
                 <View style={styles.innerSearchBox}>
                   <Ionicons name="search" size={16} color="#747578" />
                   <TextInput
+                    accessibilityLabel={lang === 'es' ? "Buscar por nombre..." : "Search by name..."}
                     style={styles.innerSearchBarInput}
                     placeholder={lang === 'es' ? "Buscar por nombre..." : "Search by name..."}
                     placeholderTextColor="#46484a"
@@ -451,7 +456,7 @@ export default function ScreenHistory() {
                         grupo: traducirMusculo(item.primaryMuscles?.[0] || item.category || "VARIADO")
                       };
                       return (
-                        <TouchableOpacity key={exerciseData.id} style={styles.apiItemRow} onPress={() => setSelectedExercise(exerciseData)}>
+                        <TouchableOpacity accessibilityRole="button" key={exerciseData.id} style={styles.apiItemRow} onPress={() => setSelectedExercise(exerciseData)}>
                           <Text style={styles.apiItemName}>{exerciseData.nombre}</Text>
                           <View style={styles.miniCategoryTag}>
                             <Text style={styles.miniCategoryTagText}>{exerciseData.grupo}</Text>
@@ -462,7 +467,7 @@ export default function ScreenHistory() {
                   )}
                 </ScrollView>
 
-                <TouchableOpacity style={[styles.cancelBtn, { marginTop: 15 }]} onPress={() => setIsLogging(false)}>
+                <TouchableOpacity accessibilityRole="button" style={[styles.cancelBtn, { marginTop: 15 }]} onPress={() => setIsLogging(false)}>
                   <Text style={styles.cancelBtnText}>{t("cancel_btn")}</Text>
                 </TouchableOpacity>
               </View>
@@ -472,13 +477,14 @@ export default function ScreenHistory() {
                 
                 <View style={styles.selectedExerciseBadge}>
                   <Text style={styles.selectedExerciseText}>{selectedExercise.nombre}</Text>
-                  <TouchableOpacity onPress={() => setSelectedExercise(null)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${t("remove_exercise")}: ${selectedExercise.nombre}`} hitSlop={12} onPress={() => setSelectedExercise(null)}>
                     <AwesomeIcon name="close-circle" size={20} color="#ff716c" />
                   </TouchableOpacity>
                 </View>
 
                 <Text style={styles.inputLabel}>{t("sets_label")}</Text>
                 <TextInput
+                  accessibilityLabel={t("sets_label")}
                   style={[styles.inputField, focusedField === "series" && styles.inputFocused]}
                   placeholder="Ej: 4"
                   placeholderTextColor="#46484a"
@@ -491,6 +497,7 @@ export default function ScreenHistory() {
 
                 <Text style={styles.inputLabel}>{t("reps_label")}</Text>
                 <TextInput
+                  accessibilityLabel={t("reps_label")}
                   style={[styles.inputField, focusedField === "reps" && styles.inputFocused]}
                   placeholder="Ej: 12"
                   placeholderTextColor="#46484a"
@@ -503,6 +510,7 @@ export default function ScreenHistory() {
 
                 <Text style={styles.inputLabel}>{t("weight_per_set_label")}</Text>
                 <TextInput
+                  accessibilityLabel={t("weight_per_set_label")}
                   style={[styles.inputField, focusedField === "peso" && styles.inputFocused]}
                   placeholder="Ej: 60"
                   placeholderTextColor="#46484a"
@@ -514,10 +522,10 @@ export default function ScreenHistory() {
                 />
 
                 <View style={styles.planningActions}>
-                  <TouchableOpacity style={styles.cancelBtn} onPress={() => setIsLogging(false)}>
+                  <TouchableOpacity accessibilityRole="button" style={styles.cancelBtn} onPress={() => setIsLogging(false)}>
                     <Text style={styles.cancelBtnText}>{t("cancel_btn")}</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.savePlanBtn} onPress={handleSaveLoggedSession}>
+                  <TouchableOpacity accessibilityRole="button" style={styles.savePlanBtn} onPress={handleSaveLoggedSession}>
                     <Text style={styles.savePlanBtnText}>{t("save_set_btn")}</Text>
                   </TouchableOpacity>
                 </View>
@@ -650,7 +658,7 @@ export default function ScreenHistory() {
         )}
 
         {hayMasDias && (
-          <TouchableOpacity style={styles.loadMoreBtn} onPress={cargarMasDias}>
+          <TouchableOpacity accessibilityRole="button" style={styles.loadMoreBtn} onPress={cargarMasDias}>
             <Text style={styles.loadMoreText}>
               {lang === 'es' ? "Cargar semanas anteriores" : "Load previous weeks"}
             </Text>
