@@ -6,6 +6,7 @@ import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MyNavigation } from './app/MyNav';
+import i18n from './app/i18n';
 import { AuthProvider } from './app/context/AuthContext';
 
 // FONTS
@@ -40,7 +41,7 @@ class ErrorBoundary extends React.Component {
       return (
         <View style={{ flex: 1, backgroundColor: '#0c0e10', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
           <Text style={{ color: '#eeeef0', fontFamily: 'Lexend_700Bold', fontSize: 16, textAlign: 'center' }}>
-            Algo salió mal. Reinicia la app.
+            {i18n.t('app_crashed')}
           </Text>
         </View>
       );

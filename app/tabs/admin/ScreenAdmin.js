@@ -54,6 +54,29 @@ const TEXTOS_ADMIN = {
     filtro_todos: "Todos",
     salir: "SALIR",
     confirmar_salir: "¿Estás seguro que deseas cerrar sesión?",
+    cancelar: "Cancelar",
+    confirmar: "Confirmar",
+    enviar: "Enviar",
+    exito: "Éxito",
+    aviso: "Aviso",
+    sin_correo: "Sin correo registrado",
+    sin_correo_msg: "Este perfil no tiene un correo registrado.",
+    enlace_titulo: "Confirmar envío",
+    enlace_enviado: "Enlace enviado.",
+    rol_titulo: "Confirmar rol",
+    rol_cambiado: "Rol actualizado.",
+    asignar_rol: "ASIGNAR ROL:",
+    estado_titulo: "Confirmar estado",
+    estado_cambiado: "Estado actualizado.",
+    suspendido: "SUSPENDIDO",
+    eliminar_titulo: "Eliminar usuario",
+    eliminado: "Usuario eliminado.",
+    sin_nombre: "Atleta anónimo",
+    enlace_msg: (email) => `¿Enviar enlace de recuperación a ${email}?`,
+    rol_msg: (rol, nombre) => `¿Asignar el rol ${rol} a ${nombre}?`,
+    suspender_msg: (nombre) => `¿Suspender la cuenta de ${nombre}?`,
+    activar_msg: (nombre) => `¿Activar la cuenta de ${nombre}?`,
+    eliminar_msg: (nombre) => `¿Eliminar a ${nombre} de forma permanente? No se puede deshacer.`,
   },
   en: {
     tag: "CONTROL PANEL",
@@ -74,6 +97,29 @@ const TEXTOS_ADMIN = {
     filtro_todos: "All",
     salir: "LOGOUT",
     confirmar_salir: "Are you sure you want to sign out?",
+    cancelar: "Cancel",
+    confirmar: "Confirm",
+    enviar: "Send",
+    exito: "Success",
+    aviso: "Notice",
+    sin_correo: "No email registered",
+    sin_correo_msg: "This profile has no registered email.",
+    enlace_titulo: "Confirm send",
+    enlace_enviado: "Link sent.",
+    rol_titulo: "Confirm role",
+    rol_cambiado: "Role updated.",
+    asignar_rol: "ASSIGN ROLE:",
+    estado_titulo: "Confirm status",
+    estado_cambiado: "Status updated.",
+    suspendido: "SUSPENDED",
+    eliminar_titulo: "Delete user",
+    eliminado: "User deleted.",
+    sin_nombre: "Anonymous athlete",
+    enlace_msg: (email) => `Send a recovery link to ${email}?`,
+    rol_msg: (rol, nombre) => `Assign the ${rol} role to ${nombre}?`,
+    suspender_msg: (nombre) => `Suspend the account of ${nombre}?`,
+    activar_msg: (nombre) => `Activate the account of ${nombre}?`,
+    eliminar_msg: (nombre) => `Permanently delete ${nombre}? This cannot be undone.`,
   },
 };
 
@@ -96,11 +142,11 @@ export default function ScreenAdmin() {
       setUsuarios(Array.isArray(data?.users) ? data.users : []);
     } catch (error) {
       console.error("Error cargando usuarios:", error.message);
-      Alert.alert("Error", error.message || "No se pudo cargar el panel admin.");
+      Alert.alert("Error", error.message || i18n.t("panel_load_error"));
     } finally {
       setLoading(false);
     }
-  }, [buscar, filtroRol]);
+  }, [buscar, filtroRol, i18n]);
 
   // Debounce de la búsqueda
   useEffect(() => {
@@ -113,7 +159,7 @@ export default function ScreenAdmin() {
       txt.salir,
       txt.confirmar_salir,
       [
-        { text: idioma === "es" ? "Cancelar" : "Cancel", style: "cancel" },
+        { text: txt.cancelar, style: "cancel" },
         {
           text: txt.salir,
           style: "destructive",
@@ -131,23 +177,23 @@ export default function ScreenAdmin() {
 
   const forzarRestablecimiento = async (email, nombre) => {
     if (!email) {
-      Alert.alert(idioma === "es" ? "Aviso" : "Notice", "Este perfil no cuenta con un correo registrado.");
+      Alert.alert(txt.aviso, txt.sin_correo_msg);
       return;
     }
     Alert.alert(
-      idioma === "es" ? "Confirmar Envío" : "Confirm Send",
-      `¿Enviar enlace de recuperación a ${email}?`,
+      txt.enlace_titulo,
+      txt.enlace_msg(email),
       [
-        { text: idioma === "es" ? "Cancelar" : "Cancel", style: "cancel" },
+        { text: txt.cancelar, style: "cancel" },
         {
-          text: idioma === "es" ? "Enviar" : "Send",
+          text: txt.enviar,
           onPress: async () => {
             try {
               const { error } = await supabase.auth.resetPasswordForEmail(email, {
                 redirectTo: "kinetic://reset-password",
               });
               if (error) throw error;
-              Alert.alert("Éxito", "Enlace enviado exitosamente.");
+              Alert.alert(txt.exito, txt.enlace_enviado);
             } catch (err) {
               Alert.alert("Error", err.message);
             }
@@ -159,12 +205,12 @@ export default function ScreenAdmin() {
 
   const asignarRol = async (userId, nuevoRol, nombre) => {
     Alert.alert(
-      "Confirmar Rol",
-      `¿Asignar el rol de ${nuevoRol.toUpperCase()} a ${nombre}?`,
+      txt.rol_titulo,
+      txt.rol_msg(txt[`${nuevoRol}_label`], nombre || txt.sin_nombre),
       [
-        { text: "Cancelar", style: "cancel" },
+        { text: txt.cancelar, style: "cancel" },
         {
-          text: "Confirmar",
+          text: txt.confirmar,
           onPress: async () => {
             try {
               await invocarAdmin({
@@ -172,7 +218,7 @@ export default function ScreenAdmin() {
                   userId,
                   role: nuevoRol,
                 });
-              Alert.alert("Éxito", `Rol actualizado correctamente.`);
+              Alert.alert(txt.exito, txt.rol_cambiado);
               cargarUsuarios();
             } catch (err) {
               Alert.alert("Error", err.message);
@@ -184,14 +230,13 @@ export default function ScreenAdmin() {
   };
 
   const toggleSuspensionUsuario = async (userId, estaSuspendido, nombre) => {
-    const accionTexto = estaSuspendido ? "activar" : "suspender";
     Alert.alert(
-      "Confirmar Estado",
-      `¿Deseas ${accionTexto} la cuenta de ${nombre}?`,
+      txt.estado_titulo,
+      (estaSuspendido ? txt.activar_msg : txt.suspender_msg)(nombre || txt.sin_nombre),
       [
-        { text: "Cancelar", style: "cancel" },
+        { text: txt.cancelar, style: "cancel" },
         {
-          text: estaSuspendido ? "ACTIVAR" : "SUSPENDER",
+          text: estaSuspendido ? txt.accion_unban : txt.accion_ban,
           style: estaSuspendido ? "default" : "destructive",
           onPress: async () => {
             try {
@@ -200,7 +245,7 @@ export default function ScreenAdmin() {
                   userId,
                   active: estaSuspendido ? true : false,
                 });
-              Alert.alert("Éxito", `Usuario modificado.`);
+              Alert.alert(txt.exito, txt.estado_cambiado);
               cargarUsuarios();
             } catch (err) {
               Alert.alert("Error", err.message);
@@ -213,12 +258,12 @@ export default function ScreenAdmin() {
 
   const eliminarUsuario = async (userId, nombre) => {
     Alert.alert(
-      "¡PELIGRO ELIMINACIÓN!",
-      `¿Eliminar permanentemente a ${nombre}? Esta acción alterará permanentemente la base de datos.`,
+      txt.eliminar_titulo,
+      txt.eliminar_msg(nombre || txt.sin_nombre),
       [
-        { text: "Cancelar", style: "cancel" },
+        { text: txt.cancelar, style: "cancel" },
         {
-          text: "ELIMINAR",
+          text: txt.accion_eliminar,
           style: "destructive",
           onPress: async () => {
             try {
@@ -226,7 +271,7 @@ export default function ScreenAdmin() {
                   action: "delete-user",
                   userId,
                 });
-              Alert.alert("Éxito", "Usuario borrado.");
+              Alert.alert(txt.exito, txt.eliminado);
               cargarUsuarios();
             } catch (err) {
               Alert.alert("Error", err.message);
@@ -246,13 +291,13 @@ export default function ScreenAdmin() {
     if (rolActual === "admin") etiquetaRol = txt.admin_label;
     if (rolActual === "tester") etiquetaRol = txt.tester_label;
 
-    const userEmail = item.email || "Sin correo registrado";
+    const userEmail = item.email || txt.sin_correo;
 
     return (
       <View style={[styles.userCard, estaBaneado && styles.cardBanned]}>
         <TouchableOpacity 
           accessibilityRole="button"
-          accessibilityLabel={`${item.nombre || "Atleta Anónimo"}, ${userEmail}, ${estaBaneado ? "SUSPENDED" : etiquetaRol}`}
+          accessibilityLabel={`${item.nombre || txt.sin_nombre}, ${userEmail}, ${estaBaneado ? txt.suspendido : etiquetaRol}`}
           accessibilityState={{ expanded: isExpanded }}
           activeOpacity={0.8} 
           onPress={() => setExpandedUser(isExpanded ? null : item.id)}
@@ -260,7 +305,7 @@ export default function ScreenAdmin() {
         >
           <View style={styles.cardInfoLeft}>
             <Text style={[styles.userName, estaBaneado && styles.textMuted]}>
-              {item.nombre || "Atleta Anónimo"}
+              {item.nombre || txt.sin_nombre}
             </Text>
             <Text style={styles.userEmail}>{userEmail}</Text>
           </View>
@@ -268,7 +313,7 @@ export default function ScreenAdmin() {
           <View style={styles.cardInfoRight}>
             <View style={[styles.roleBadge, rolActual === "admin" && styles.badgeAdmin, rolActual === "tester" && styles.badgeTester, estaBaneado && styles.badgeBanned]}>
               <Text style={[styles.roleBadgeText, rolActual === "admin" && styles.textAdmin, rolActual === "tester" && styles.textTester, estaBaneado && styles.textBannedText]}>
-                {estaBaneado ? "SUSPENDED" : etiquetaRol}
+                {estaBaneado ? txt.suspendido : etiquetaRol}
               </Text>
             </View>
             <Text style={styles.arrowIcon}>{isExpanded ? "▲" : "▼"}</Text>
@@ -279,7 +324,7 @@ export default function ScreenAdmin() {
   <View style={styles.expandedContent}>
     <View style={styles.dividerLine} />
     
-    <Text style={styles.detailsText}>ASIGNAR ROL:</Text>
+    <Text style={styles.detailsText}>{txt.asignar_rol}</Text>
     <View style={styles.actionsGrid}>
       <TouchableOpacity 
         accessibilityRole="button"

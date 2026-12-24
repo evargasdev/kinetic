@@ -31,6 +31,21 @@ test('todos los textos usados con t("clave") están definidos', () => {
   expect([...new Set(usadas)].filter((clave) => !(clave in definidas))).toEqual([]);
 });
 
+test('no hay textos escritos directamente en el código', () => {
+  const permitidos = /^(K I N E T I C.*|OK|Español|English|Error)$/;
+  const patrones = [
+    /Alert\.alert\(\s*["'`]([^"'`]+)/g, // título de un aviso
+    /Alert\.alert\(\s*(?:t\([^)]*\)|[^,()\n]+|["'`][^"'`]+["'`]),\s*["'`]([\p{L}¿¡][^"'`]*)/gu, // mensaje de un aviso
+    /\btext: ["'`]([^"'`]+)/g, // botón de un aviso
+    /\btitle: ["'`]([^"'`]+)/g, // título de pantalla
+    /\b(?:placeholder|accessibilityLabel)="([^"]*\p{L}[^"]*)"/gu,
+    />\s*([^<>{}=;()]*\p{L}{2,}[^<>{}=;()]*?)\s*<\/Text>/gu,
+  ];
+  const app = fs.readFileSync(path.join(raiz, '../App.js'), 'utf8');
+  const fijos = [app, ...archivos].flatMap((s) => patrones.flatMap((p) => [...s.matchAll(p)].map((m) => m[1].trim())));
+  expect(fijos.filter((texto) => !permitidos.test(texto))).toEqual([]);
+});
+
 test('recuerda el idioma elegido al volver a abrir la app', async () => {
   const primera = cargarI18n();
   await esperar();

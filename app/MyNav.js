@@ -92,6 +92,7 @@ export function MyNavigation() {
 }
 
 function ForceResetStack() {
+  const { t } = useTranslation();
   return (
     <Stack.Navigator 
       screenOptions={{ 
@@ -104,7 +105,7 @@ function ForceResetStack() {
         component={ResetPasswordScreen}
         options={{
           headerShown: true,
-          title: 'Cambiar Contraseña',
+          title: t('change_password'),
           headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1, shadowColor: 'transparent' },
           headerTintColor: '#fff',
           headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
@@ -126,6 +127,7 @@ function AuthStack() {
 }
 
 function AppStack() {
+  const { t } = useTranslation();
   return (
     <Stack.Navigator
       initialRouteName="Tabs"
@@ -141,7 +143,7 @@ function AppStack() {
         component={ResetPasswordScreen} 
         options={{
           headerShown: true,
-          title: 'Cambiar Contraseña',
+          title: t('change_password'),
           headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
           headerTintColor: '#fff',
           headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
@@ -153,7 +155,7 @@ function AppStack() {
         component={ScreenEditProfile}
         options={{
           headerShown: true,
-          title: 'Editar Perfil',
+          title: t('edit_profile'),
           headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
           headerTintColor: '#fff',
           headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
@@ -225,6 +227,7 @@ function AppTabs() {
 }
 
 function StackExercises() {
+  const { t } = useTranslation();
   return (
     <Stack.Navigator 
       screenOptions={{ 
@@ -238,6 +241,7 @@ function StackExercises() {
         component={DetailLibrary} 
         options={{ 
           headerShown: true,
+          title: t('more_details'),
           headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
           headerTintColor: '#fff',
           headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },

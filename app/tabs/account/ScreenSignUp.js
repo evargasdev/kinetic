@@ -25,11 +25,11 @@ export default function RegisterScreen({ navigation }) {
     const handleRegister = async () => {
         const cleanEmail = email.trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-            Alert.alert("Correo inválido", "Escribe un correo electrónico válido.");
+            Alert.alert(t("invalid_email"), t("invalid_email_msg"));
             return;
         }
         if (password.length < 6) {
-            Alert.alert("Contraseña débil", "La contraseña debe tener al menos 6 caracteres.");
+            Alert.alert(t("weak_password"), t("pwd_min_length"));
             return;
         }
 
@@ -49,20 +49,20 @@ export default function RegisterScreen({ navigation }) {
 
             // Supabase devuelve identities vacío cuando el correo YA está registrado
             if (data.user && data.user.identities?.length === 0) {
-                Alert.alert("Correo ya registrado", "Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.");
+                Alert.alert(t("email_taken"), t("email_taken_msg"));
                 return;
             }
 
             if (!data.session) {
                 // Confirmación por correo activada: aún no hay sesión
-                Alert.alert("Registro casi completo", "Revisa tu correo para confirmar tu cuenta.");
+                Alert.alert(t("signup_almost_done"), t("signup_confirm_email"));
                 navigation.goBack();
             } else {
                 // Con sesión activa, AuthContext cambia automáticamente a la app
-                Alert.alert("Registro exitoso", "¡Tu cuenta ha sido creada!");
+                Alert.alert(t("signup_success"), t("signup_success_msg"));
             }
         } catch (error) {
-            Alert.alert("Error en el registro", error.message);
+            Alert.alert(t("signup_error"), error.message);
         } finally {
             setLoading(false);
         }
@@ -85,9 +85,9 @@ export default function RegisterScreen({ navigation }) {
                         {/* INPUT CARD */}
                         <View style={styles.card}>
                             <View style={styles.inputBlock}>
-                                <Text style={styles.label}>EMAIL</Text>
+                                <Text style={styles.label}>{t("email_label").toUpperCase()}</Text>
                                 <TextInput
-                                    accessibilityLabel="EMAIL"
+                                    accessibilityLabel={t("email_label")}
                                     value={email}
                                     onChangeText={setEmail}
                                     underlineColor="white"
@@ -95,7 +95,7 @@ export default function RegisterScreen({ navigation }) {
                                     cursorColor="#fff"
                                     textColor="#fff"
                                     style={styles.input}
-                                    placeholder="email@example.com"
+                                    placeholder={t("email_placeholder")}
                                     placeholderTextColor="#555"
                                     left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="account" color="#777" />}
                                     autoCapitalize="none"
@@ -104,9 +104,9 @@ export default function RegisterScreen({ navigation }) {
                             </View>
 
                             <View style={styles.inputBlock}>
-                                <Text style={styles.label}>PASSWORD</Text>
+                                <Text style={styles.label}>{t("password_label").toUpperCase()}</Text>
                                 <TextInput
-                                    accessibilityLabel="PASSWORD"
+                                    accessibilityLabel={t("password_label")}
                                     value={password}
                                     onChangeText={setPassword}
                                     underlineColor="white"
@@ -123,19 +123,19 @@ export default function RegisterScreen({ navigation }) {
                             </View>
 
                             <TouchableOpacity accessibilityRole="button" style={[styles.button, loading && styles.buttonDisabled]} onPress={handleRegister} disabled={loading}>
-                                <Text style={styles.buttonText}>{loading ? 'CREATING ACCOUNT...' : 'REGISTER'}</Text>
+                                <Text style={styles.buttonText}>{loading ? t("creating_account") : t("create_account")}</Text>
                             </TouchableOpacity>
 
                             <View style={styles.dividerContainer}>
                                 <View style={styles.divider} />
                                 <View>
-                                    <Text style={styles.dividerText}>OR</Text>
+                                    <Text style={styles.dividerText}>{t("or")}</Text>
                                 </View>
                                 <View style={styles.divider} />
                             </View>
 
                             <TouchableOpacity accessibilityRole="button" style={styles.buttonLink} onPress={() => navigation.goBack()}>
-                                <Text style={styles.buttonLinkText}>ALREADY HAVE AN ACCOUNT?</Text>
+                                <Text style={styles.buttonLinkText}>{t("already_have_account")}</Text>
                             </TouchableOpacity>
                         </View>
                     </View>

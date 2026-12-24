@@ -144,10 +144,10 @@ export default function ScreenHome() {
   );
 
   // LECTURA DIRECTA DEL CONTEXTO GLOBAL (Sincronización Automática)
-  const userName = user?.profile?.nombre || user?.email?.split("@")[0] || "Atleta";
+  const userName = user?.profile?.nombre || user?.email?.split("@")[0] || t("default_athlete");
   const avatarUrl = user?.profile?.foto_url || user?.profile?.avatar_url || null;
   const rawLevel = user?.profile?.nivel_experiencia || user?.profile?.nivel || "Principiante";
-  const objetivoUsuario = user?.profile?.objetivo || "No definido";
+  const objetivoUsuario = user?.profile?.objetivo;
 
   if (loading) {
     return (

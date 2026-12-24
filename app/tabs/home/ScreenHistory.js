@@ -68,13 +68,13 @@ export default function ScreenHistory() {
   const obtenerSugerenciaDelDia = () => {
     const diaActual = new Date().getDay(); // 0 = Domingo, 1 = Lunes, etc.
     const rutinas = {
-      1: { tipo: "EMPUJE (PUSH)", musculos: "Pecho, Hombros y Tríceps", icon: "arrow-up-bold-circle-outline", color: "#88adff" }, // Lunes
-      2: { tipo: "TIRÓN (PULL)", musculos: "Espalda y Bíceps", icon: "arrow-down-bold-circle-outline", color: "#88ff88" }, // Martes
-      3: { tipo: "PIERNAS (LEGS)", musculos: "Cuádriceps, Femorales y Glúteos", icon: "run", color: "#ffb86c" }, // Miércoles
-      4: { tipo: "EMPUJE (PUSH)", musculos: "Pecho, Hombros y Tríceps", icon: "arrow-up-bold-circle-outline", color: "#88adff" }, // Jueves
-      5: { tipo: "TIRÓN (PULL)", musculos: "Espalda y Bíceps", icon: "arrow-down-bold-circle-outline", color: "#88ff88" }, // Viernes
-      6: { tipo: "PIERNAS / CORE", musculos: "Piernas completas y Abdomen", icon: "run", color: "#ffb86c" }, // Sábado
-      0: { tipo: "DESCANSO ACTIVO", musculos: "Cardio ligero, Yoga o Movilidad", icon: "yoga", color: "#ff716c" } // Domingo
+      1: { tipo: t("suggest_push"), musculos: t("suggest_push_muscles"), icon: "arrow-up-bold-circle-outline", color: "#88adff" }, // Lunes
+      2: { tipo: t("suggest_pull"), musculos: t("suggest_pull_muscles"), icon: "arrow-down-bold-circle-outline", color: "#88ff88" }, // Martes
+      3: { tipo: t("suggest_legs"), musculos: t("suggest_legs_muscles"), icon: "run", color: "#ffb86c" }, // Miércoles
+      4: { tipo: t("suggest_push"), musculos: t("suggest_push_muscles"), icon: "arrow-up-bold-circle-outline", color: "#88adff" }, // Jueves
+      5: { tipo: t("suggest_pull"), musculos: t("suggest_pull_muscles"), icon: "arrow-down-bold-circle-outline", color: "#88ff88" }, // Viernes
+      6: { tipo: t("suggest_legs_core"), musculos: t("suggest_legs_core_muscles"), icon: "run", color: "#ffb86c" }, // Sábado
+      0: { tipo: t("suggest_rest"), musculos: t("suggest_rest_muscles"), icon: "yoga", color: "#ff716c" } // Domingo
     };
     return rutinas[diaActual];
   };
@@ -453,7 +453,7 @@ export default function ScreenHistory() {
                         id: item.id,
                         nombre: traducirNombreEjercicio(item.name),
                         nombreOriginal: item.name,
-                        grupo: traducirMusculo(item.primaryMuscles?.[0] || item.category || "VARIADO")
+                        grupo: traducirMusculo(item.primaryMuscles?.[0] || item.category || t("mixed"))
                       };
                       return (
                         <TouchableOpacity accessibilityRole="button" key={exerciseData.id} style={styles.apiItemRow} onPress={() => setSelectedExercise(exerciseData)}>
@@ -486,7 +486,7 @@ export default function ScreenHistory() {
                 <TextInput
                   accessibilityLabel={t("sets_label")}
                   style={[styles.inputField, focusedField === "series" && styles.inputFocused]}
-                  placeholder="Ej: 4"
+                  placeholder={t("example", { value: "4" })}
                   placeholderTextColor="#46484a"
                   keyboardType="numeric"
                   value={form.series}
@@ -499,7 +499,7 @@ export default function ScreenHistory() {
                 <TextInput
                   accessibilityLabel={t("reps_label")}
                   style={[styles.inputField, focusedField === "reps" && styles.inputFocused]}
-                  placeholder="Ej: 12"
+                  placeholder={t("example", { value: "12" })}
                   placeholderTextColor="#46484a"
                   keyboardType="numeric"
                   value={form.repeticiones}
@@ -512,7 +512,7 @@ export default function ScreenHistory() {
                 <TextInput
                   accessibilityLabel={t("weight_per_set_label")}
                   style={[styles.inputField, focusedField === "peso" && styles.inputFocused]}
-                  placeholder="Ej: 60"
+                  placeholder={t("example", { value: "60" })}
                   placeholderTextColor="#46484a"
                   keyboardType="numeric"
                   value={form.peso}

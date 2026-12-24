@@ -5,6 +5,7 @@ import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform } from 'react-native';
+import i18n from "../i18n";
 import { supabase } from "../subapaseClient";
 import { cambiarAvatar } from "../utils/avatar";
 
@@ -86,7 +87,7 @@ export const AuthProvider = ({ children }) => {
         await supabase.auth.signOut();
         await AsyncStorage.removeItem(OFFLINE_PROFILE_KEY);
         setUser(null);
-        Alert.alert("Cuenta suspendida", "Tu cuenta ha sido suspendida. Contacta al administrador.");
+        Alert.alert(i18n.t("account_suspended"), i18n.t("account_suspended_msg"));
         return false;
       }
 
@@ -185,7 +186,7 @@ export const AuthProvider = ({ children }) => {
   const fotoAnterior = user?.profile?.foto_url;
   const updateAvatar = useCallback(async (imageUri) => {
     const userId = user?.id;
-    if (!userId) throw new Error("No hay sesión activa.");
+    if (!userId) throw new Error(i18n.t("no_session"));
 
     const fotoUrl = await cambiarAvatar({ userId, imageUri, fotoAnterior });
     updateUser({ profile: { foto_url: fotoUrl } });

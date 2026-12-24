@@ -62,7 +62,7 @@ export default function ScreenEditProfile() {
     // Rangos razonables para evitar datos imposibles (o NaN) en la base
     const fueraDeRango = (n, min, max) => n !== null && (Number.isNaN(n) || n < min || n > max);
     if (!nombre.trim() || fueraDeRango(edadNum, 10, 120) || fueraDeRango(pesoNum, 20, 400) || fueraDeRango(alturaNum, 80, 260)) {
-      Alert.alert(t("error"), "Revisa los datos: nombre obligatorio, edad 10-120, peso 20-400 kg, altura 80-260 cm.");
+      Alert.alert(t("error"), t("profile_invalid_data"));
       return;
     }
 

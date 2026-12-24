@@ -2,8 +2,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
+import i18n from '../../app/i18n';
 import { supabase } from '../../app/subapaseClient';
 import EditProfile from '../../app/tabs/account/ScreenEditProfile';
 import Login from '../../app/tabs/account/ScreenLogin';
@@ -131,4 +133,34 @@ test('Panel, con un usuario desplegado', async () => {
   fireEvent.press(screen.getByLabelText('Beto, b@b.c, ATLETA'));
   expect(screen.getByRole('button', { name: 'ATLETA', selected: true })).toBeTruthy();
   revisar();
+});
+
+describe('en inglés', () => {
+  beforeEach(() => act(async () => { await i18n.changeLanguage('en'); }));
+  afterEach(() => act(async () => { await i18n.changeLanguage('es'); }));
+
+  const ESPANOL = /[áéíóúñ¿¡]|\b(de|la|el|los|tu|para|con|una?)\b/i;
+  const textos = () => nativos(screen.UNSAFE_root, (n) => n.type === 'Text' || n.props.accessibilityLabel || n.props.placeholder)
+    .flatMap((n) => [n.type === 'Text' ? texto(n) : '', n.props.accessibilityLabel ?? '', n.props.placeholder ?? '']);
+
+  test.each([
+    ['Login', Login], ['Registro', SignUp], ['Contraseña', ResetPassword], ['Editar perfil', EditProfile], ['Calculadora', Calculator],
+    ['Inicio', Home], ['Bienvenida', Onboarding], ['Biblioteca', Library], ['Perfil', Profile], ['Gimnasios', Gym], ['Progreso', History], ['Panel', Admin],
+  ])('%s no muestra textos en español', async (_nombre, Pantalla) => {
+    await abrir(Pantalla);
+    expect(textos().filter((x) => ESPANOL.test(x))).toEqual([]);
+  });
+
+  test('los avisos del panel también se traducen', async () => {
+    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await abrir(Admin);
+    fireEvent.press(screen.getByLabelText('Beto, b@b.c, ATHLETE'));
+    // at(-1): 'TESTER' también es un filtro, que aparece antes
+    for (const boton of ['Delete', 'Suspend', 'Reset Pass', 'TESTER']) fireEvent.press(screen.getAllByRole('button', { name: boton }).at(-1));
+    expect(alerta.mock.calls.map((c) => c[1])).toEqual([
+      'Permanently delete Beto? This cannot be undone.', 'Suspend the account of Beto?',
+      'Send a recovery link to b@b.c?', 'Assign the TESTER role to Beto?',
+    ]);
+    alerta.mockRestore();
+  });
 });
