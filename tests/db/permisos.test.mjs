@@ -22,7 +22,7 @@ before(async () => {
 after(() => db.close());
 
 beforeEach(() => db.exec(`
-  TRUNCATE public.registro_progreso, public.usuarios, auth.users, storage.objects;
+  TRUNCATE public.registro_progreso, public.rutinas, public.usuarios, auth.users, storage.objects;
   INSERT INTO auth.users VALUES ('${ANA}'), ('${BETO}');
   INSERT INTO public.usuarios (usuario_id, nombre) VALUES ('${ANA}', 'Ana'), ('${BETO}', 'Beto');
   INSERT INTO public.registro_progreso (usuario_id, nombre_ejercicio, peso_kg, repeticiones, series)
@@ -138,6 +138,40 @@ test('ligar los entrenamientos a las cuentas no borra los huÃ©rfanos que ya habÃ
   await db.exec(leer(MIGRACIONES + migracion));
   const { rows } = await db.query('SELECT count(*)::int AS n FROM public.registro_progreso');
   assert.deepEqual(rows, [{ n: 2 }]);
+});
+
+const PRESS = '[{"ejercicio_api_id":"x","nombre_ejercicio":"press"}]';
+const crearRutina = (nombre = 'Pecho', ejercicios = PRESS) => `INSERT INTO public.rutinas (nombre, ejercicios) VALUES ('${nombre}', '${ejercicios}') RETURNING usuario_id`;
+
+test('cada usuario crea, cambia y borra solo sus rutinas', async () => {
+  const beto = (sql) => como('authenticated', BETO, sql);
+  assert.deepEqual(await ana(crearRutina()), [{ usuario_id: ANA }]);
+  assert.equal((await beto('SELECT id FROM public.rutinas')).length, 0);
+  assert.equal((await beto("UPDATE public.rutinas SET nombre = 'X' RETURNING id")).length, 0);
+  assert.equal((await beto('DELETE FROM public.rutinas RETURNING id')).length, 0);
+  assert.equal((await ana("UPDATE public.rutinas SET nombre = 'Empuje' RETURNING id")).length, 1);
+  await assert.rejects(ana(`INSERT INTO public.rutinas (usuario_id, nombre, ejercicios) VALUES ('${BETO}', 'X', '${PRESS}')`), SIN_PERMISO);
+  await assert.rejects(ana(`UPDATE public.rutinas SET usuario_id = '${BETO}'`), SIN_PERMISO);
+  await assert.rejects(como('anon', null, 'SELECT id FROM public.rutinas'), SIN_PERMISO);
+  assert.equal((await ana('DELETE FROM public.rutinas RETURNING id')).length, 1);
+});
+
+test('una rutina necesita nombre y entre 1 y 30 ejercicios', async () => {
+  const lista = (n) => JSON.stringify(Array(n).fill({ nombre_ejercicio: 'press' }));
+  await ana(crearRutina('Larga', lista(30)));
+  for (const [nombre, ejercicios] of [[' ', PRESS], ['x'.repeat(61), PRESS], ['X', '[]'], ['X', '{}'], ['X', '"a"'], ['X', lista(31)], ['X', JSON.stringify(['x'.repeat(10001)])]]) {
+    await assert.rejects(ana(crearRutina(nombre, ejercicios)), REGLA, ejercicios.slice(0, 20));
+  }
+});
+
+test('una cuenta suspendida no usa sus rutinas, y al eliminarla se borran', async () => {
+  await ana(crearRutina());
+  await suspenderAna();
+  assert.equal((await ana('SELECT id FROM public.rutinas')).length, 0);
+  assert.equal((await ana('DELETE FROM public.rutinas RETURNING id')).length, 0);
+  await assert.rejects(ana(crearRutina()), SIN_PERMISO);
+  await db.exec(`DELETE FROM auth.users WHERE id = '${ANA}'`);
+  assert.equal((await db.query('SELECT id FROM public.rutinas')).rows.length, 0);
 });
 
 test('queda un solo recordatorio diario activo', async () => {

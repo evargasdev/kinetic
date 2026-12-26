@@ -69,3 +69,21 @@ CREATE POLICY "Permitir insercion a dueños del perfil" ON public.usuarios FOR I
 CREATE POLICY "Permitir lectura a dueños del perfil" ON public.usuarios FOR SELECT TO authenticated USING (auth.uid() = usuario_id);
 CREATE POLICY "Permitir inserciones a usuarios autenticados" ON public.registro_progreso FOR INSERT TO authenticated WITH CHECK (auth.uid() = usuario_id);
 CREATE POLICY "Permitir lectura de su propio progreso" ON public.registro_progreso FOR SELECT TO authenticated USING (auth.uid() = usuario_id);
+
+CREATE TABLE public.bitacora_auditoria (accion text, fecha timestamp);
+ALTER TABLE public.bitacora_auditoria ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.rutinas (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id uuid NOT NULL, nombre varchar(150) NOT NULL, descripcion text,
+    objetivo varchar(50) CHECK (objetivo IN ('fuerza', 'hipertrofia', 'resistencia', 'perdida_peso')),
+    duracion_semanas integer, activa boolean DEFAULT true, creado_en timestamp DEFAULT now()
+);
+ALTER TABLE public.rutinas ENABLE ROW LEVEL SECURITY;
+GRANT ALL ON public.rutinas, public.bitacora_auditoria TO anon, authenticated, service_role;
+CREATE FUNCTION public.fn_tr_auditar_nueva_rutina() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    INSERT INTO public.bitacora_auditoria (accion, fecha) VALUES ('Se ha registrado o modificado una rutina de ejercicios en el sistema.', NOW());
+    RETURN NEW;
+END; $$;
+CREATE TRIGGER tr_auditar_nueva_rutina AFTER INSERT OR UPDATE ON public.rutinas FOR EACH ROW EXECUTE FUNCTION public.fn_tr_auditar_nueva_rutina();
+CREATE INDEX idx_rutinas_usuario ON public.rutinas USING btree (usuario_id);

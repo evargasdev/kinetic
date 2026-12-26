@@ -6,6 +6,7 @@ import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MyNavigation } from './app/MyNav';
+import AvisosWeb from './app/componentes/AvisosWeb';
 import i18n from './app/i18n';
 import { AuthProvider } from './app/context/AuthContext';
 
@@ -75,6 +76,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
+      <AvisosWeb />
       <AuthProvider>
         <SafeAreaProvider>
           <NavigationContainer linking={linking}>

@@ -18,7 +18,7 @@ let respuestas;
 let llamadas;
 
 // Imita el encadenado de supabase-js: from().update().eq().select()...
-const consulta = () => {
+const consulta = (tabla) => {
   let operacion = 'select';
   const q = {};
   for (const metodo of ['select', 'eq', 'order', 'maybeSingle']) {
@@ -27,7 +27,7 @@ const consulta = () => {
   for (const metodo of ['update', 'delete']) {
     q[metodo] = (...args) => { operacion = metodo; llamadas.push([metodo, ...args]); return q; };
   }
-  q.then = (ok, mal) => Promise.resolve(respuestas[operacion]).then(ok, mal);
+  q.then = (ok, mal) => Promise.resolve(tabla === 'rutinas' ? { data: [], error: null } : respuestas[operacion]).then(ok, mal);
   return q;
 };
 

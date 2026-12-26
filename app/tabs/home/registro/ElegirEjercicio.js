@@ -9,7 +9,8 @@ import FilaFiltros from '../../library/FilaFiltros';
 import GifEjercicio from '../../library/GifEjercicio';
 import BarraSesion from './BarraSesion';
 
-export default function ElegirEjercicio({ registros, sesion, dias, fecha, onFecha, categoriaInicial, onElegir }) {
+// Sin `dias` solo se elige un ejercicio (al preparar una rutina): no hay sesión que mostrar
+export default function ElegirEjercicio({ registros, sesion, dias, fecha, onFecha, categoriaInicial = null, onElegir }) {
   const { t, i18n } = useTranslation();
   const idioma = i18n.language === 'es' ? 'es' : 'en';
   const [texto, setTexto] = useState('');
@@ -61,9 +62,9 @@ export default function ElegirEjercicio({ registros, sesion, dias, fecha, onFech
         contentContainerStyle={styles.lista}
         ListHeaderComponent={
           <View>
-            {!texto && (
+            {!texto && dias && (
               <>
-                <BarraSesion registros={sesion} dia={dias.find((d) => d.fecha === fecha)?.nombre} />
+                <BarraSesion registros={sesion} dia={dias.find((d) => d.fecha === fecha).nombre} />
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.dias}>
                   {dias.map((dia) => {
                     const activo = dia.fecha === fecha;
@@ -84,8 +85,8 @@ export default function ElegirEjercicio({ registros, sesion, dias, fecha, onFech
             )}
 
             {!buscando && recientes.length > 0 && (
-              <View style={styles.bloque}>
-                <Text style={styles.titulo} accessibilityRole="header">{t('repeat_exercise')}</Text>
+              <View style={[styles.bloque, !dias && styles.sinSesion]}>
+                <Text style={styles.titulo} accessibilityRole="header">{t(dias ? 'repeat_exercise' : 'recent_exercises')}</Text>
                 {recientes.map((registro) => {
                   const ejercicio = elegirDeRegistro(registro);
                   return (
@@ -128,6 +129,7 @@ const styles = StyleSheet.create({
   diaTexto: { color: '#aaabad', fontFamily: 'Manrope_600SemiBold', fontSize: 15 },
   diaTextoActivo: { color: '#fff' },
   bloque: { marginBottom: 20 },
+  sinSesion: { marginTop: 18 },
   titulo: { color: '#fff', fontFamily: 'Lexend_700Bold', fontSize: 18, marginBottom: 10 },
   fila: { flexDirection: 'row', alignItems: 'center', minHeight: 72, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#33373b' },
   miniatura: { width: 56, height: 56, borderRadius: 10 },

@@ -1,17 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import AwesomeIcon from "@react-native-vector-icons/material-design-icons";
 import { useFocusEffect } from "@react-navigation/native";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
 import { CATEGORIAS } from "../../utils/ejercicios";
 import { errorApp, mensajeDeError } from "../../utils/errores";
-import { COLOR_ZONA, nombreDeRegistro, zonasDeRegistro } from "../../utils/registros";
+import { COLOR_ZONA, claveDeRegistro, nombreDeRegistro, zonasDeRegistro } from "../../utils/registros";
 import { sugerirZona } from "../../utils/resumen";
+import { cargarRutinas, ejerciciosDeSesion } from "../../utils/rutinas";
 import ModalEditarRegistro from "./ModalEditarRegistro";
+import ProgresoEjercicio from "./ProgresoEjercicio";
 import RegistrarEntrenamiento from "./registro/RegistrarEntrenamiento";
+import EditarRutina from "./rutinas/EditarRutina";
+import SeccionRutinas from "./rutinas/SeccionRutinas";
 
 
 import { kineticService } from "../../../supabase/kineticService";
@@ -21,6 +25,11 @@ export default function ScreenHistory() {
   const { t } = useTranslation(); 
   const [loading, setLoading] = useState(true);
   const [registrando, setRegistrando] = useState(null); // null o { categoria }
+  const pagina = useRef(null);
+  const [rutinas, setRutinas] = useState(null); // null: aún no se han cargado
+  const [errorRutinas, setErrorRutinas] = useState(null);
+  const [rutinaEditando, setRutinaEditando] = useState(null);
+  const [viendoProgreso, setViendoProgreso] = useState(null);
   
   // --- NUEVO ESTADO PARA PAGINACIÓN DEL HISTORIAL ---
   const [limiteDiasVisibles, setLimiteDiasVisibles] = useState(7); 
@@ -73,6 +82,7 @@ export default function ScreenHistory() {
   useFocusEffect(
     useCallback(() => {
       fetchSupabaseHistory();
+      leerRutinas();
     }, [])
   );
 
@@ -99,6 +109,20 @@ export default function ScreenHistory() {
     } finally { 
       setLoading(false);
     }
+  };
+
+  const leerRutinas = async () => {
+    setErrorRutinas(null);
+    try {
+      setRutinas(await cargarRutinas());
+    } catch (error) {
+      setErrorRutinas(error);
+    }
+  };
+  const guardarEnLista = (guardada) => {
+    pagina.current?.scrollTo({ y: 0, animated: true }); // las rutinas están arriba: que se vea dónde quedó
+    setRutinas((previas) => [...(previas ?? []).filter((r) => r.id !== guardada.id), guardada].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+    setRutinaEditando(null);
   };
 
   const cerrarRegistro = () => {
@@ -189,15 +213,33 @@ export default function ScreenHistory() {
         <RegistrarEntrenamiento
           registros={historySessions}
           categoriaInicial={registrando.categoria}
+          rutina={registrando.rutina}
           onGuardado={(nuevo) => setHistorySessions(prev => [nuevo, ...prev])}
           onCerrar={cerrarRegistro}
+        />
+      )}
+      {rutinaEditando && (
+        <EditarRutina
+          rutina={rutinaEditando}
+          registros={historySessions}
+          onGuardada={guardarEnLista}
+          onBorrada={(id) => { setRutinas((previas) => previas.filter((r) => r.id !== id)); setRutinaEditando(null); }}
+          onCerrar={() => setRutinaEditando(null)}
+        />
+      )}
+      {viendoProgreso && (
+        <ProgresoEjercicio
+          registros={historySessions}
+          clave={claveDeRegistro(viendoProgreso)}
+          nombre={nombreDeRegistro(viendoProgreso, lang)}
+          onCerrar={() => setViendoProgreso(null)}
         />
       )}
       <View style={styles.headeXr}>
         <Text style={styles.headerTitleX}>K I N E T I C</Text>
       </View>
          
-      <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={pagina} style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{t("history_title")}</Text>
           <Text style={styles.headerSubtitle}>{t("history_subtitle")}</Text>
@@ -220,6 +262,15 @@ export default function ScreenHistory() {
           </View>
           <Ionicons name="chevron-forward" size={20} color="#aaabad" />
         </TouchableOpacity>
+
+        <SeccionRutinas
+          rutinas={rutinas}
+          error={errorRutinas}
+          onReintentar={leerRutinas}
+          onEmpezar={(rutina) => setRegistrando({ categoria: null, rutina })}
+          onEditar={setRutinaEditando}
+          onNueva={() => setRutinaEditando({ nombre: "", ejercicios: [] })}
+        />
 
         <View style={styles.statsGrid}>
           <View style={styles.statCard}>
@@ -311,12 +362,18 @@ export default function ScreenHistory() {
                 
                 {diaInfo.items.map((item) => (
                   <View key={item.id} style={styles.historyRow}>
-                    <View style={styles.infoBox}>
+                    <TouchableOpacity
+                      style={styles.infoBox}
+                      onPress={() => setViendoProgreso(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t("see_progress")}: ${nombreEnMayusculas(item)}`}
+                    >
                       <Text style={styles.exerciseName}>{nombreEnMayusculas(item)}</Text>
                       <Text style={styles.exerciseDetail}>
                         {item.series || 0}x{item.repeticiones || 0} • {item.peso_kg || 0} kg 
                       </Text>
-                    </View>
+                      <Text style={styles.verProgreso}>{t("see_progress")}</Text>
+                    </TouchableOpacity>
                     <View style={styles.ptsBadge}>
                       <Text style={styles.ptsText}>1RM: {item.pr_calculado_1rm || 0}</Text>
                     </View>
@@ -342,6 +399,16 @@ export default function ScreenHistory() {
                     </TouchableOpacity>
                   </View>
                 ))}
+                {rutinas && (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t("save_as_routine")}: ${dayName} ${diaInfo.dateStr}`}
+                    style={styles.comoRutina}
+                    onPress={() => setRutinaEditando({ nombre: "", ejercicios: ejerciciosDeSesion(diaInfo.items) })}
+                  >
+                    <Text style={styles.comoRutinaTexto}>{t("save_as_routine")}</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             );
           })
@@ -410,9 +477,12 @@ const styles = StyleSheet.create({
   sesionMusclesText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginLeft: 24, marginTop: 2 },
   sesionVolTotal: { color: "#88ff88", fontSize: 13, fontFamily: "Lexend_700Bold", marginTop: 2 },
   historyRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#0c0e10", padding: 12, borderRadius: 10, marginBottom: 8 },
-  infoBox: { flex: 1 },
+  infoBox: { flex: 1, minHeight: 44, justifyContent: "center" },
   exerciseName: { color: "#fff", fontSize: 13, fontFamily: "Manrope_700Bold" },
   exerciseDetail: { color: "#aaabad", fontSize: 13, marginTop: 2, fontFamily: "Manrope_400Regular" },
+  verProgreso: { color: "#88adff", fontSize: 13, marginTop: 4, fontFamily: "Manrope_700Bold" },
+  comoRutina: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  comoRutinaTexto: { color: "#88adff", fontSize: 14, fontFamily: "Manrope_700Bold" },
   ptsBadge: { backgroundColor: "#1a2f2b", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   ptsText: { color: "#88ff88", fontSize: 12, fontFamily: "Lexend_700Bold" },
   emptyText: { color: "#aaabad", textAlign: "center", marginTop: 15, fontFamily: "Manrope_400Regular" },

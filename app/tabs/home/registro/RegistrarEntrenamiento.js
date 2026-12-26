@@ -6,14 +6,18 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { supabase } from '../../../subapaseClient';
 import { errorApp, mensajeDeError } from '../../../utils/errores';
 import { ultimosDias } from '../../../utils/fechas';
+import { elegirDeRegistro } from '../../../utils/registros';
+import { avanceDeRutina } from '../../../utils/rutinas';
+import PasosRutina from '../rutinas/PasosRutina';
 import DatosSerie from './DatosSerie';
 import ElegirEjercicio from './ElegirEjercicio';
 import SerieGuardada from './SerieGuardada';
 
 const SIN_MARGEN = { top: 0, bottom: 0 };
 
-// Elegir → ajustar → guardado, y vuelta a elegir sin salir de la ventana
-export default function RegistrarEntrenamiento({ registros, categoriaInicial = null, onGuardado, onCerrar }) {
+// Elegir → ajustar → guardado, y vuelta a elegir sin salir de la ventana.
+// Con `rutina`, lo que se elige son sus ejercicios, uno tras otro.
+export default function RegistrarEntrenamiento({ registros, categoriaInicial = null, rutina = null, onGuardado, onCerrar }) {
   const { t, i18n } = useTranslation();
   const idioma = i18n.language === 'es' ? 'es' : 'en';
   const margen = useContext(SafeAreaInsetsContext) || SIN_MARGEN;
@@ -26,10 +30,13 @@ export default function RegistrarEntrenamiento({ registros, categoriaInicial = n
   const [ejercicio, setEjercicio] = useState(null);
   const [guardado, setGuardado] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [fueraDeRutina, setFueraDeRutina] = useState(false); // añadir otro ejercicio con la rutina en marcha
   const enviando = useRef(false); // evita guardar dos veces con un doble toque
 
   const sesion = registros.filter((r) => r.fecha === fecha);
   const nombreDia = dias.find((d) => d.fecha === fecha).nombre;
+  const avance = rutina && avanceDeRutina(rutina, sesion);
+  const siguiente = avance?.siguiente && elegirDeRegistro(avance.siguiente);
 
   const guardar = async (datos, resultado) => {
     if (enviando.current) return;
@@ -60,11 +67,14 @@ export default function RegistrarEntrenamiento({ registros, categoriaInicial = n
     }
   };
 
-  const elegirOtro = () => { setGuardado(null); setEjercicio(null); setCategoria(null); };
+  const elegirOtro = () => { setGuardado(null); setEjercicio(null); setCategoria(null); setFueraDeRutina(false); };
+  const seguirRutina = () => { setGuardado(null); setEjercicio(siguiente); setFueraDeRutina(false); };
+  const hayAtras = !guardado && Boolean(ejercicio || fueraDeRutina);
   const volver = () => {
     if (guardando) return;
-    if (ejercicio && !guardado) setEjercicio(null);
-    else onCerrar();
+    if (!hayAtras) onCerrar();
+    else if (ejercicio) setEjercicio(null);
+    else setFueraDeRutina(false);
   };
 
   return (
@@ -76,19 +86,38 @@ export default function RegistrarEntrenamiento({ registros, categoriaInicial = n
         <View style={styles.cabecera}>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={ejercicio && !guardado ? t('back_to_exercises') : t('close')}
+            accessibilityLabel={hayAtras ? t('back_to_exercises') : t('close')}
             style={styles.volver}
             onPress={volver}
           >
-            <Ionicons name={ejercicio && !guardado ? 'arrow-back' : 'close'} size={26} color="#fff" />
+            <Ionicons name={hayAtras ? 'arrow-back' : 'close'} size={26} color="#fff" />
           </TouchableOpacity>
-          <Text style={styles.titulo}>{t('register_workout_btn')}</Text>
+          <Text style={styles.titulo} numberOfLines={1}>{rutina?.nombre ?? t('register_workout_btn')}</Text>
         </View>
 
         {guardado ? (
-          <SerieGuardada {...guardado} sesion={sesion} nombreDia={nombreDia} onOtro={elegirOtro} onTerminar={onCerrar} />
+          <SerieGuardada
+            {...guardado}
+            sesion={sesion}
+            nombreDia={nombreDia}
+            enRutina={Boolean(rutina)}
+            siguiente={siguiente?.[idioma]}
+            onSiguiente={seguirRutina}
+            onOtro={elegirOtro}
+            onTerminar={onCerrar}
+          />
         ) : ejercicio ? (
           <DatosSerie ejercicio={ejercicio} registros={registros} nombreDia={nombreDia} guardando={guardando} onGuardar={guardar} />
+        ) : rutina && !fueraDeRutina ? (
+          <PasosRutina
+            avance={avance}
+            registros={registros}
+            sesion={sesion}
+            nombreDia={nombreDia}
+            onElegir={setEjercicio}
+            onOtro={() => setFueraDeRutina(true)}
+            onTerminar={onCerrar}
+          />
         ) : (
           <ElegirEjercicio
             registros={registros}

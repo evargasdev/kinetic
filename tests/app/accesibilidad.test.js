@@ -34,13 +34,14 @@ jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: async () 
 jest.mock('expo-linking', () => ({ getInitialURL: async () => null, parse: () => ({}) }));
 
 const FILA = { id: 'r1', nombre_ejercicio: 'Ejercicio Uno', fecha: '2026-01-05', series: 3, repeticiones: 10, peso_kg: 60, volumen_total: 1800, pr_calculado_1rm: 80 };
+const RUTINA = { id: 'ru1', nombre: 'Push A', ejercicios: [{ ejercicio_api_id: null, nombre_ejercicio: 'Ejercicio Uno' }] };
 const USUARIO = { id: 'u1', email: 'a@b.c', profile: { nombre: 'Ana', nivel_experiencia: 'Intermedio', objetivo: 'Resistencia' } };
 const EJERCICIO = { id: 'Press', exerciseId: 'Press', name: 'press', primaryMuscles: ['chest'] };
 
 beforeEach(async () => {
   jest.useFakeTimers();
   const consulta = { select: () => consulta, eq: () => consulta, order: async () => ({ data: [FILA], error: null }) };
-  supabase.from = () => consulta;
+  supabase.from = (tabla) => (tabla === 'rutinas' ? { select: () => ({ order: async () => ({ data: [RUTINA], error: null }) }) } : consulta);
   supabase.rpc = async () => ({ data: 0, error: null });
   supabase.auth = { getUser: async () => ({ data: { user: { id: 'u1' } } }) };
   supabase.functions = { invoke: async () => ({ data: { users: [{ id: '1', userId: 'u2', nombre: 'Beto', email: 'b@b.c', role: 'user', active: true }] }, error: null }) };
@@ -119,11 +120,21 @@ test('Gimnasios, con favoritos', async () => {
 test('Progreso, al registrar un entrenamiento', async () => {
   await abrir(History);
   revisar();
-  fireEvent.press(screen.getAllByRole('button')[0]);
+  fireEvent.press(screen.getByRole('button', { name: 'Registrar Entrenamiento' }));
   await asentar();
   revisar();
   fireEvent.press(screen.getByRole('button', { name: /^Ejercicio Uno/ }));
   expect(screen.getByLabelText('Series')).toBeTruthy();
+  revisar();
+});
+
+test.each([
+  ['la rutina en marcha', 'Empezar Push A, 1 ejercicio'], ['editar una rutina', 'Editar: Push A'],
+  ['guardar un día como rutina', /^Guardar como rutina/], ['el progreso de un ejercicio', /^Ver progreso/],
+])('Progreso, al abrir %s', async (_caso, nombre) => {
+  await abrir(History);
+  fireEvent.press(screen.getByRole('button', { name: nombre }));
+  await asentar();
   revisar();
 });
 

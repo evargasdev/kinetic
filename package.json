@@ -79,6 +79,7 @@
   },
   "homepage": "https://github.com/Eroroshy/dualcorelabs#readme",
   "overrides": {
-    "react-native": "$react-native"
+    "react-native": "$react-native",
+    "postcss": "^8.5.35"
   }
 }
