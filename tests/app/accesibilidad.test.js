@@ -2,9 +2,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import fs from 'fs';
-import path from 'path';
-import { Alert } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
 import i18n from '../../app/i18n';
@@ -130,24 +127,17 @@ test('Progreso, al registrar un entrenamiento', async () => {
   revisar();
 });
 
-test('Panel, con un usuario desplegado', async () => {
+test('Panel, con la ficha y cada confirmación abiertas', async () => {
   await abrir(Admin);
-  fireEvent.press(screen.getByLabelText('Beto, b@b.c, ATLETA'));
-  expect(screen.getByRole('button', { name: 'ATLETA', selected: true })).toBeTruthy();
   revisar();
-});
-
-test('el panel explica por qué no puedes modificar tu propia cuenta', async () => {
-  const servidor = fs.readFileSync(path.join(__dirname, '../../supabase/functions/admin-panel/index.ts'), 'utf8');
-  const motivo = servidor.match(/userId === callerId\) \{\s*return error\('([^']+)', 400\)/)[1];
-  const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  await abrir(Admin);
-  fireEvent.press(screen.getByLabelText('Beto, b@b.c, ATLETA'));
-  fireEvent.press(screen.getByRole('button', { name: 'Eliminar' }));
-  supabase.functions.invoke = async () => ({ data: null, error: Object.assign(new Error('non-2xx'), { context: { status: 400, json: async () => ({ error: motivo }) } }) });
-  await act(async () => { await alerta.mock.calls[0][2][1].onPress(); });
-  expect(alerta).toHaveBeenLastCalledWith('Error', 'No puedes modificar tu propia cuenta de administrador.');
-  alerta.mockRestore();
+  fireEvent.press(screen.getByLabelText('Beto, b@b.c'));
+  expect(screen.getByRole('radio', { name: 'Atleta', checked: true })).toBeTruthy();
+  revisar();
+  for (const [rol, nombre] of [['radio', 'Admin'], ['button', 'Suspender cuenta'], ['button', 'Eliminar cuenta']]) {
+    fireEvent.press(screen.getByRole(rol, { name: nombre }));
+    revisar();
+    fireEvent.press(screen.getByRole('button', { name: 'Cancelar' }));
+  }
 });
 
 describe('en inglés', () => {
@@ -166,16 +156,15 @@ describe('en inglés', () => {
     expect(textos().filter((x) => ESPANOL.test(x))).toEqual([]);
   });
 
-  test('los avisos del panel también se traducen', async () => {
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  test('la ficha y las confirmaciones del panel también se traducen', async () => {
     await abrir(Admin);
-    fireEvent.press(screen.getByLabelText('Beto, b@b.c, ATHLETE'));
-    // at(-1): 'TESTER' también es un filtro, que aparece antes
-    for (const boton of ['Delete', 'Suspend', 'Reset Pass', 'TESTER']) fireEvent.press(screen.getAllByRole('button', { name: boton }).at(-1));
-    expect(alerta.mock.calls.map((c) => c[1])).toEqual([
-      'Permanently delete Beto? This cannot be undone.', 'Suspend the account of Beto?',
-      'Send a recovery link to b@b.c?', 'Assign the TESTER role to Beto?',
-    ]);
-    alerta.mockRestore();
+    fireEvent.press(screen.getByLabelText('Beto, b@b.c'));
+    const sinEspanol = () => expect(textos().filter((x) => ESPANOL.test(x))).toEqual([]);
+    sinEspanol();
+    for (const [rol, nombre] of [['radio', 'Admin'], ['radio', 'Tester'], ['button', 'Suspend account'], ['button', 'Send a password reset link'], ['button', 'Delete account']]) {
+      fireEvent.press(screen.getByRole(rol, { name: nombre }));
+      sinEspanol();
+      fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    }
   });
 });

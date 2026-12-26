@@ -1,550 +1,227 @@
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
-} from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Searchbar } from "react-native-paper";
 import { AuthContext } from "../../context/AuthContext";
-import { supabase } from "../../subapaseClient";
-import { errorApp, mensajeDeError } from "../../utils/errores";
-
-const ADMIN_FUNCTION = "admin-panel";
-const ERROR_CUENTA_PROPIA = "No puedes modificar tu propia cuenta de administrador";
-
-// Llama a la Edge Function. functions.invoke solo dice "non-2xx status code":
-// el estado y el motivo reales están en la respuesta (error.context).
-const invocarAdmin = async (body) => {
-  const { data, error } = await supabase.functions.invoke(ADMIN_FUNCTION, { method: "POST", body });
-  if (!error) return data;
-
-  const detalle = await error.context?.json?.().catch(() => null);
-  // Mismo texto que devuelve supabase/functions/admin-panel (una prueba lo comprueba)
-  if (detalle?.error === ERROR_CUENTA_PROPIA) throw errorApp("err_own_account");
-  if (detalle?.error) console.warn("admin-panel:", detalle.error);
-  throw Object.assign(error, { status: error.context?.status });
-};
-
-const TEXTOS_ADMIN = {
-  es: {
-    tag: "PANEL DE CONTROL",
-    titulo: "SISTEMA DE",
-    sub: "GESTIÓN",
-    buscar_placeholder: "Buscar atleta por nombre...",
-    admin_label: "ADMIN",
-    tester_label: "TESTER",
-    user_label: "ATLETA",
-    accion_pass: "Reset Clave",
-    accion_eliminar: "Eliminar",
-    accion_ban: "Suspender",
-    accion_unban: "Activar",
-    vacio: "No se encontraron registros.",
-    total_usuarios: "TOTAL",
-    total_admins: "ADMINS",
-    total_testers: "TESTERS",
-    filtro_todos: "Todos",
-    salir: "SALIR",
-    confirmar_salir: "¿Estás seguro que deseas cerrar sesión?",
-    cancelar: "Cancelar",
-    confirmar: "Confirmar",
-    enviar: "Enviar",
-    exito: "Éxito",
-    aviso: "Aviso",
-    sin_correo: "Sin correo registrado",
-    sin_correo_msg: "Este perfil no tiene un correo registrado.",
-    enlace_titulo: "Confirmar envío",
-    enlace_enviado: "Enlace enviado.",
-    rol_titulo: "Confirmar rol",
-    rol_cambiado: "Rol actualizado.",
-    asignar_rol: "ASIGNAR ROL:",
-    estado_titulo: "Confirmar estado",
-    estado_cambiado: "Estado actualizado.",
-    suspendido: "SUSPENDIDO",
-    eliminar_titulo: "Eliminar usuario",
-    eliminado: "Usuario eliminado.",
-    sin_nombre: "Atleta anónimo",
-    enlace_msg: (email) => `¿Enviar enlace de recuperación a ${email}?`,
-    rol_msg: (rol, nombre) => `¿Asignar el rol ${rol} a ${nombre}?`,
-    suspender_msg: (nombre) => `¿Suspender la cuenta de ${nombre}?`,
-    activar_msg: (nombre) => `¿Activar la cuenta de ${nombre}?`,
-    eliminar_msg: (nombre) => `¿Eliminar a ${nombre} de forma permanente? No se puede deshacer.`,
-  },
-  en: {
-    tag: "CONTROL PANEL",
-    titulo: "MANAGEMENT",
-    sub: "SYSTEM",
-    buscar_placeholder: "Search athlete by name...",
-    admin_label: "ADMIN",
-    tester_label: "TESTER",
-    user_label: "ATHLETE",
-    accion_pass: "Reset Pass",
-    accion_eliminar: "Delete",
-    accion_ban: "Suspend",
-    accion_unban: "Activate",
-    vacio: "No records found.",
-    total_usuarios: "TOTAL",
-    total_admins: "ADMINS",
-    total_testers: "TESTERS",
-    filtro_todos: "All",
-    salir: "LOGOUT",
-    confirmar_salir: "Are you sure you want to sign out?",
-    cancelar: "Cancel",
-    confirmar: "Confirm",
-    enviar: "Send",
-    exito: "Success",
-    aviso: "Notice",
-    sin_correo: "No email registered",
-    sin_correo_msg: "This profile has no registered email.",
-    enlace_titulo: "Confirm send",
-    enlace_enviado: "Link sent.",
-    rol_titulo: "Confirm role",
-    rol_cambiado: "Role updated.",
-    asignar_rol: "ASSIGN ROLE:",
-    estado_titulo: "Confirm status",
-    estado_cambiado: "Status updated.",
-    suspendido: "SUSPENDED",
-    eliminar_titulo: "Delete user",
-    eliminado: "User deleted.",
-    sin_nombre: "Anonymous athlete",
-    enlace_msg: (email) => `Send a recovery link to ${email}?`,
-    rol_msg: (rol, nombre) => `Assign the ${rol} role to ${nombre}?`,
-    suspender_msg: (nombre) => `Suspend the account of ${nombre}?`,
-    activar_msg: (nombre) => `Activate the account of ${nombre}?`,
-    eliminar_msg: (nombre) => `Permanently delete ${nombre}? This cannot be undone.`,
-  },
-};
+import { FILTROS, contarUsuarios, filtrarUsuarios, invocarAdmin } from "../../utils/admin";
+import { mensajeDeError } from "../../utils/errores";
+import Avatar from "./Avatar";
+import Confirmacion from "./Confirmacion";
+import FichaUsuario from "./FichaUsuario";
 
 export default function ScreenAdmin() {
-  const { i18n } = useTranslation();
-  const { logout } = useContext(AuthContext);
-  const [usuarios, setUsuarios] = useState([]);
-  const [buscar, setBuscar] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [filtroRol, setFiltroRol] = useState("all"); 
-  const [expandedUser, setExpandedUser] = useState(null); 
+  const { t } = useTranslation();
+  const { user, logout } = useContext(AuthContext);
+  const [usuarios, setUsuarios] = useState(null); // null: aún no se han podido cargar
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState(null);
+  const [aviso, setAviso] = useState(null);
+  const [filtro, setFiltro] = useState("all");
+  const [busqueda, setBusqueda] = useState("");
+  const [abierto, setAbierto] = useState(null);
+  const [saliendo, setSaliendo] = useState(false);
+  const peticion = useRef(0);
 
-  const idioma = i18n.language?.startsWith("es") ? "es" : "en";
-  const txt = TEXTOS_ADMIN[idioma];
-
-  const cargarUsuarios = useCallback(async () => {
+  // Se carga todo una vez: buscar y filtrar se hace en el teléfono, al momento
+  const cargar = useCallback(async () => {
+    const esta = ++peticion.current;
+    setCargando(true);
+    setError(null);
+    setAviso(null);
     try {
-      setLoading(true);
-      const data = await invocarAdmin({ action: "list", search: buscar.trim(), role: filtroRol });
-      setUsuarios(Array.isArray(data?.users) ? data.users : []);
-    } catch (error) {
-      console.error("Error cargando usuarios:", error.message);
-      Alert.alert(i18n.t("panel_load_error"), mensajeDeError(error));
+      const data = await invocarAdmin({ action: "list" });
+      if (esta === peticion.current) setUsuarios(Array.isArray(data?.users) ? data.users : []);
+    } catch (fallo) {
+      if (esta === peticion.current) setError(mensajeDeError(fallo));
     } finally {
-      setLoading(false);
+      if (esta === peticion.current) setCargando(false);
     }
-  }, [buscar, filtroRol, i18n]);
+  }, []);
 
-  // Debounce de la búsqueda
-  useEffect(() => {
-    const timer = setTimeout(cargarUsuarios, 350);
-    return () => clearTimeout(timer);
-  }, [cargarUsuarios]);
+  useEffect(() => { cargar(); }, [cargar]);
 
-  const handleLogout = () => {
-    Alert.alert(
-      txt.salir,
-      txt.confirmar_salir,
-      [
-        { text: txt.cancelar, style: "cancel" },
-        {
-          text: txt.salir,
-          style: "destructive",
-          onPress: logout,
-        },
-      ]
-    );
+  // Solo cambia la fila afectada: la lista no se recarga ni pierde su posición.
+  // Una carga en curso traería datos de antes del cambio, así que se descarta.
+  const modificar = (cambio) => {
+    peticion.current++;
+    setCargando(false);
+    setUsuarios(cambio);
+  };
+  const onCambio = (id, cambio) => modificar((lista) => lista.map((u) => (u.id === id ? { ...u, ...cambio } : u)));
+  const onEliminado = (eliminado) => {
+    modificar((lista) => lista.filter((u) => u.id !== eliminado.id));
+    setAbierto(null);
+    setAviso(t("adm_delete_done", { name: eliminado.nombre || t("adm_no_name") }));
   };
 
-  const stats = {
-    total: usuarios.length,
-    admins: usuarios.filter(u => u.role === "admin").length,
-    testers: usuarios.filter(u => u.role === "tester").length,
-  };
-
-  const forzarRestablecimiento = async (email, nombre) => {
-    if (!email) {
-      Alert.alert(txt.aviso, txt.sin_correo_msg);
-      return;
-    }
-    Alert.alert(
-      txt.enlace_titulo,
-      txt.enlace_msg(email),
-      [
-        { text: txt.cancelar, style: "cancel" },
-        {
-          text: txt.enviar,
-          onPress: async () => {
-            try {
-              const { error } = await supabase.auth.resetPasswordForEmail(email, {
-                redirectTo: "kinetic://reset-password",
-              });
-              if (error) throw error;
-              Alert.alert(txt.exito, txt.enlace_enviado);
-            } catch (err) {
-              Alert.alert("Error", mensajeDeError(err));
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const asignarRol = async (userId, nuevoRol, nombre) => {
-    Alert.alert(
-      txt.rol_titulo,
-      txt.rol_msg(txt[`${nuevoRol}_label`], nombre || txt.sin_nombre),
-      [
-        { text: txt.cancelar, style: "cancel" },
-        {
-          text: txt.confirmar,
-          onPress: async () => {
-            try {
-              await invocarAdmin({
-                  action: "update-role",
-                  userId,
-                  role: nuevoRol,
-                });
-              Alert.alert(txt.exito, txt.rol_cambiado);
-              cargarUsuarios();
-            } catch (err) {
-              Alert.alert("Error", mensajeDeError(err));
-            }
-          }
-        }
-      ]
-    );
-  };
-
-  const toggleSuspensionUsuario = async (userId, estaSuspendido, nombre) => {
-    Alert.alert(
-      txt.estado_titulo,
-      (estaSuspendido ? txt.activar_msg : txt.suspender_msg)(nombre || txt.sin_nombre),
-      [
-        { text: txt.cancelar, style: "cancel" },
-        {
-          text: estaSuspendido ? txt.accion_unban : txt.accion_ban,
-          style: estaSuspendido ? "default" : "destructive",
-          onPress: async () => {
-            try {
-              await invocarAdmin({
-                  action: "toggle-active",
-                  userId,
-                  active: estaSuspendido ? true : false,
-                });
-              Alert.alert(txt.exito, txt.estado_cambiado);
-              cargarUsuarios();
-            } catch (err) {
-              Alert.alert("Error", mensajeDeError(err));
-            }
-          }
-        }
-      ]
-    );
-  };
-
-  const eliminarUsuario = async (userId, nombre) => {
-    Alert.alert(
-      txt.eliminar_titulo,
-      txt.eliminar_msg(nombre || txt.sin_nombre),
-      [
-        { text: txt.cancelar, style: "cancel" },
-        {
-          text: txt.accion_eliminar,
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await invocarAdmin({
-                  action: "delete-user",
-                  userId,
-                });
-              Alert.alert(txt.exito, txt.eliminado);
-              cargarUsuarios();
-            } catch (err) {
-              Alert.alert("Error", mensajeDeError(err));
-            }
-          },
-        },
-      ]
-    );
-  };
+  const cuentas = useMemo(() => contarUsuarios(usuarios ?? []), [usuarios]);
+  const visibles = useMemo(() => filtrarUsuarios(usuarios ?? [], filtro, busqueda), [usuarios, filtro, busqueda]);
+  const seleccionado = usuarios?.find((u) => u.id === abierto);
 
   const renderUsuario = ({ item }) => {
-    const rolActual = item.role || "user";
-    const estaBaneado = item.active === false; 
-    const isExpanded = expandedUser === item.id;
-    
-    let etiquetaRol = txt.user_label;
-    if (rolActual === "admin") etiquetaRol = txt.admin_label;
-    if (rolActual === "tester") etiquetaRol = txt.tester_label;
-
-    const userEmail = item.email || txt.sin_correo;
+    const nombre = item.nombre || t("adm_no_name");
+    const correo = item.email || t("adm_no_email");
+    const rol = item.role || "user";
+    const suspendida = item.active === false;
+    const etiquetas = [
+      item.userId === user?.id && t("adm_you"),
+      suspendida && t("adm_suspended"),
+      rol !== "user" && t(`role_${rol}`),
+    ].filter(Boolean);
 
     return (
-      <View style={[styles.userCard, estaBaneado && styles.cardBanned]}>
-        <TouchableOpacity 
-          accessibilityRole="button"
-          accessibilityLabel={`${item.nombre || txt.sin_nombre}, ${userEmail}, ${estaBaneado ? txt.suspendido : etiquetaRol}`}
-          accessibilityState={{ expanded: isExpanded }}
-          activeOpacity={0.8} 
-          onPress={() => setExpandedUser(isExpanded ? null : item.id)}
-          style={styles.cardHeaderPress}
-        >
-          <View style={styles.cardInfoLeft}>
-            <Text style={[styles.userName, estaBaneado && styles.textMuted]}>
-              {item.nombre || txt.sin_nombre}
-            </Text>
-            <Text style={styles.userEmail}>{userEmail}</Text>
-          </View>
-          
-          <View style={styles.cardInfoRight}>
-            <View style={[styles.roleBadge, rolActual === "admin" && styles.badgeAdmin, rolActual === "tester" && styles.badgeTester, estaBaneado && styles.badgeBanned]}>
-              <Text style={[styles.roleBadgeText, rolActual === "admin" && styles.textAdmin, rolActual === "tester" && styles.textTester, estaBaneado && styles.textBannedText]}>
-                {estaBaneado ? txt.suspendido : etiquetaRol}
-              </Text>
-            </View>
-            <Text style={styles.arrowIcon}>{isExpanded ? "▲" : "▼"}</Text>
-          </View>
-        </TouchableOpacity>
-
-        {isExpanded && (
-  <View style={styles.expandedContent}>
-    <View style={styles.dividerLine} />
-    
-    <Text style={styles.detailsText}>{txt.asignar_rol}</Text>
-    <View style={styles.actionsGrid}>
-      <TouchableOpacity 
+      <TouchableOpacity
+        style={styles.fila}
+        onPress={() => { setAviso(null); setAbierto(item.id); }}
         accessibilityRole="button"
-        accessibilityState={{ selected: rolActual === 'user' }}
-        style={[styles.actionBtn, rolActual === 'user' ? styles.btnRoleActive : styles.btnOutline]} 
-        // CAMBIADO: item.userId en lugar de item.id
-        onPress={() => asignarRol(item.userId, 'user', item.nombre)} 
+        accessibilityLabel={[nombre, correo, ...etiquetas].join(", ")}
       >
-        <Text style={rolActual === 'user' ? styles.textRoleActive : styles.textHighlight}>{txt.user_label}</Text>
+        <Avatar usuario={item} />
+        <View style={styles.filaDatos}>
+          <Text style={styles.nombre} numberOfLines={1}>{nombre}</Text>
+          <Text style={styles.correo} numberOfLines={1}>{correo}</Text>
+          {etiquetas.length > 0 && (
+            <Text style={[styles.etiquetas, suspendida && styles.suspendida]}>{etiquetas.join(" · ")}</Text>
+          )}
+        </View>
+        <Ionicons name="chevron-forward" size={18} color="#aaabad" />
       </TouchableOpacity>
-
-      <TouchableOpacity 
-        accessibilityRole="button"
-        accessibilityState={{ selected: rolActual === 'tester' }}
-        style={[styles.actionBtn, rolActual === 'tester' ? styles.btnRoleActive : styles.btnOutline]} 
-        // CAMBIADO: item.userId en lugar de item.id
-        onPress={() => asignarRol(item.userId, 'tester', item.nombre)}
-      >
-        <Text style={rolActual === 'tester' ? styles.textRoleActive : styles.textHighlight}>{txt.tester_label}</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity 
-        accessibilityRole="button"
-        accessibilityState={{ selected: rolActual === 'admin' }}
-        style={[styles.actionBtn, rolActual === 'admin' ? styles.btnRoleActive : styles.btnOutline]} 
-        // CAMBIADO: item.userId en lugar de item.id
-        onPress={() => asignarRol(item.userId, 'admin', item.nombre)}
-      >
-        <Text style={rolActual === 'admin' ? styles.textRoleActive : styles.textHighlight}>{txt.admin_label}</Text>
-      </TouchableOpacity>
-    </View>
-
-    <View style={styles.dividerLine} />
-
-    <View style={styles.actionsGrid}>
-      <TouchableOpacity 
-        accessibilityRole="button"
-        style={styles.actionBtn} 
-        onPress={() => forzarRestablecimiento(item.email || item.correo, item.nombre)}
-      >
-        <Text style={styles.actionBtnText}>{txt.accion_pass}</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity 
-        accessibilityRole="button"
-        style={[styles.actionBtn, estaBaneado ? styles.btnSuccess : styles.btnWarning]} 
-        // CAMBIADO: item.userId en lugar de item.id
-        onPress={() => toggleSuspensionUsuario(item.userId, estaBaneado, item.nombre)}
-      >
-        <Text style={estaBaneado ? styles.btnSuccessText : styles.btnWarningText}>
-          {estaBaneado ? txt.accion_unban : txt.accion_ban}
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity 
-        accessibilityRole="button"
-        style={[styles.actionBtn, styles.btnDanger]} 
-        // CAMBIADO: item.userId en lugar de item.id
-        onPress={() => eliminarUsuario(item.userId, item.nombre)}
-      >
-        <Text style={styles.btnDangerText}>{txt.accion_eliminar}</Text>
-      </TouchableOpacity>
-    </View>
-  </View>
-)}
-      </View>
     );
+  };
+
+  const contador = (clave) => {
+    const activo = filtro === clave;
+    const total = usuarios ? cuentas[clave] : "–";
+    return (
+      <TouchableOpacity
+        key={clave}
+        style={[styles.contador, activo && styles.contadorActivo]}
+        onPress={() => setFiltro(clave)}
+        accessibilityRole="button"
+        accessibilityLabel={`${t(`adm_filter_${clave}`)}: ${total}`}
+        accessibilityState={{ selected: activo }}
+      >
+        <Text style={[styles.contadorNumero, activo && styles.textoActivo]}>{total}</Text>
+        <Text style={[styles.contadorTexto, activo && styles.textoActivo]} numberOfLines={1}>{t(`adm_filter_${clave}`)}</Text>
+      </TouchableOpacity>
+    );
+  };
+
+  const vacio = () => {
+    if (error) return null; // el error ya se explica arriba
+    return <Text style={styles.vacio}>{usuarios?.length ? t("adm_no_matches") : t("adm_empty")}</Text>;
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>K I N E T I C  •  C O N S O L E</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.logoutBtn} onPress={handleLogout}>
-          <Text style={styles.logoutText}>{txt.salir}</Text>
+    <View style={styles.pantalla}>
+      <View style={styles.barra}>
+        <Text style={styles.marca}>K I N E T I C</Text>
+        <TouchableOpacity style={styles.salir} onPress={() => setSaliendo(true)} accessibilityRole="button">
+          <Text style={styles.salirTexto}>{t("adm_logout")}</Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.tag}>{txt.tag}</Text>
-        <Text style={styles.title}>
-          {txt.titulo}{"\n"}
-          <Text style={styles.highlight}>{txt.sub}</Text>
-        </Text>
-
-        <View style={styles.statsContainer}>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{stats.total}</Text>
-            <Text style={styles.statLabel}>{txt.total_usuarios}</Text>
-          </View>
-          <View style={[styles.statBox, styles.borderAdmin]}>
-            <Text style={[styles.statValue, styles.textAdmin]}>{stats.admins}</Text>
-            <Text style={styles.statLabel}>{txt.total_admins}</Text>
-          </View>
-          <View style={[styles.statBox, styles.borderTester]}>
-            <Text style={[styles.statValue, styles.textTester]}>{stats.testers}</Text>
-            <Text style={styles.statLabel}>{txt.total_testers}</Text>
-          </View>
+      {saliendo && (
+        <View style={styles.salida}>
+          <Confirmacion pregunta={t("adm_logout_ask")} boton={t("adm_logout")} onCancelar={() => setSaliendo(false)} onConfirmar={logout} />
         </View>
+      )}
+
+      <View style={styles.contenido}>
+        <Text style={styles.titulo} accessibilityRole="header">{t("adm_title")}</Text>
+
+        <View style={styles.contadores}>{FILTROS.slice(0, 2).map(contador)}</View>
+        <View style={styles.contadores}>{FILTROS.slice(2).map(contador)}</View>
 
         <Searchbar
-          accessibilityLabel={txt.buscar_placeholder}
-          clearAccessibilityLabel={i18n.t("clear_search")}
-          placeholder={txt.buscar_placeholder}
+          accessibilityLabel={t("adm_search")}
+          clearAccessibilityLabel={t("clear_search")}
+          placeholder={t("adm_search")}
           placeholderTextColor="#aaabad"
-          value={buscar}
-          onChangeText={setBuscar}
-          style={styles.search}
-          inputStyle={{ color: "#fff", minHeight: 0 }}
-          iconColor="#ff716c"
+          value={busqueda}
+          onChangeText={setBusqueda}
+          style={styles.buscador}
+          inputStyle={styles.buscadorTexto}
+          iconColor="#aaabad"
         />
 
-        <View style={styles.chipsContainer}>
-          {["all", "admin", "tester", "user"].map((role) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ selected: filtroRol === role }}
-              key={role}
-              style={[styles.chip, filtroRol === role && styles.chipActive]}
-              onPress={() => setFiltroRol(role)}
-            >
-              <Text style={[styles.chipText, filtroRol === role && styles.chipTextActive]}>
-                {role === "all" ? txt.filtro_todos : role.toUpperCase()}
-              </Text>
+        {!!aviso && <Text style={styles.aviso} accessibilityLiveRegion="polite">{aviso}</Text>}
+        {!!error && (
+          <View style={styles.error}>
+            <Text style={styles.errorTexto} accessibilityLiveRegion="polite">{t("panel_load_error")} {error}</Text>
+            <TouchableOpacity style={styles.reintentar} onPress={cargar} accessibilityRole="button">
+              <Text style={styles.reintentarTexto}>{t("retry")}</Text>
             </TouchableOpacity>
-          ))}
-        </View>
+          </View>
+        )}
 
-        {loading ? (
-          <ActivityIndicator size="large" color="#ff716c" style={{ marginTop: 40 }} />
+        {cargando && !usuarios ? (
+          <ActivityIndicator size="large" color="#88adff" style={styles.cargando} />
         ) : (
           <FlatList
-            data={usuarios}
-            keyExtractor={(item) => item.id?.toString()}
+            style={styles.lista}
+            data={visibles}
+            keyExtractor={(item) => String(item.id)}
             renderItem={renderUsuario}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContainer}
-            keyboardShouldPersistTaps="handled" 
-            ListEmptyComponent={<Text style={styles.emptyText}>{txt.vacio}</Text>}
+            contentContainerStyle={styles.listaContenido}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={<RefreshControl refreshing={cargando} onRefresh={cargar} tintColor="#88adff" />}
+            ListEmptyComponent={vacio()}
           />
         )}
       </View>
-    </KeyboardAvoidingView>
+
+      {seleccionado && (
+        <FichaUsuario
+          key={seleccionado.id}
+          usuario={seleccionado}
+          esPropia={seleccionado.userId === user?.id}
+          onCerrar={() => setAbierto(null)}
+          onCambio={onCambio}
+          onEliminado={onEliminado}
+        />
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0c0e10" },
-  header: { 
-    flexDirection: 'row', 
-    justifyContent: 'space-between', 
-    marginTop: 40, 
-    padding: 16, 
-    backgroundColor: "#111416", 
-    alignItems: "center", 
-    borderBottomWidth: 1, 
-    borderColor: "#1c2024" 
-  },
-  headerTitle: { fontFamily: "Lexend_800ExtraBold", fontSize: 14, color: "#88adff", letterSpacing: 2 },
-  logoutBtn: { backgroundColor: '#171a1c', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#24282c' },
-  logoutText: { color: '#ff716c', fontSize: 13, fontFamily: 'Lexend_700Bold', letterSpacing: 1 },
-  
-  content: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
-  tag: { color: "#ff716c", fontSize: 13, letterSpacing: 3, fontFamily: "Manrope_700Bold" },
-  title: { fontSize: 36, color: "#fff", fontFamily: "Lexend_800ExtraBold", lineHeight: 42, marginVertical: 4 },
-  highlight: { color: "#ff716c" },
-  
-  statsContainer: { flexDirection: "row", gap: 10, marginVertical: 14 },
-  statBox: { flex: 1, backgroundColor: "#111416", padding: 12, borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: "#24282c" },
-  borderAdmin: { borderBottomWidth: 3, borderBottomColor: "#ff716c" },
-  borderTester: { borderBottomWidth: 3, borderBottomColor: "#88adff" },
-  statValue: { fontSize: 22, fontFamily: "Lexend_800ExtraBold", color: "#fff" },
-  statLabel: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#aaabad", marginTop: 2, letterSpacing: 1 },
+  pantalla: { flex: 1, backgroundColor: "#0c0e10" },
+  barra: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 40, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: "#111416" },
+  marca: { color: "#ffffff", fontSize: 18, fontFamily: "Lexend_800ExtraBold" },
+  salir: { minHeight: 44, justifyContent: "center", paddingLeft: 16 },
+  salirTexto: { color: "#88adff", fontSize: 15, fontFamily: "Manrope_600SemiBold" },
+  salida: { backgroundColor: "#171a1c", padding: 16 },
 
-  search: { backgroundColor: "#111416", borderRadius: 10, marginBottom: 14, height: 50 },
-  
-  chipsContainer: { flexDirection: "row", gap: 6, marginBottom: 16 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: "#171a1c", borderWidth: 1, borderColor: "#24282c" },
-  chipActive: { backgroundColor: "#ff716c", borderColor: "#ff716c" },
-  chipText: { color: "#aaabad", fontSize: 13, fontFamily: "Lexend_700Bold" },
-  chipTextActive: { color: "#0c0e10" },
+  contenido: { flex: 1, paddingHorizontal: 16, paddingTop: 18 },
+  titulo: { color: "#ffffff", fontSize: 26, fontFamily: "Lexend_800ExtraBold", marginBottom: 14 },
 
-  listContainer: { paddingBottom: 120 },
-  
-  emptyText: { color: "#aaabad", textAlign: "center", marginTop: 40, fontFamily: "Manrope_400Regular" },
+  contadores: { flexDirection: "row", gap: 8, marginBottom: 8 },
+  contador: { flex: 1, minHeight: 58, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: "#171a1c", borderWidth: 1, borderColor: "#24282c" },
+  contadorActivo: { backgroundColor: "#88adff", borderColor: "#88adff" },
+  contadorNumero: { color: "#ffffff", fontSize: 19, lineHeight: 24, fontFamily: "Lexend_700Bold" },
+  contadorTexto: { color: "#aaabad", fontSize: 14, fontFamily: "Manrope_600SemiBold" },
+  textoActivo: { color: "#0c0e10" },
 
-  userCard: { backgroundColor: "#171a1c", borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: "#24282c" },
-  cardBanned: { borderColor: "#4a1515", backgroundColor: "#1a1111" },
-  cardHeaderPress: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  cardInfoLeft: { flex: 1, paddingRight: 10 },
-  cardInfoRight: { flexDirection: "row", alignItems: "center", gap: 10 },
-  userName: { color: "#fff", fontSize: 15, fontFamily: "Lexend_700Bold" },
-  userEmail: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 1 },
-  arrowIcon: { color: "#aaabad", fontSize: 13 },
-  textMuted: { color: "#c99a9a", textDecorationLine: "line-through" },
+  buscador: { backgroundColor: "#24282c", borderRadius: 12, height: 50, marginTop: 6, marginBottom: 12 },
+  buscadorTexto: { color: "#ffffff", minHeight: 0, fontFamily: "Manrope_500Medium" },
 
-  roleBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: "#232629" },
-  roleBadgeText: { fontSize: 12, fontFamily: "Lexend_800ExtraBold", color: "#aaabad", letterSpacing: 0.5 },
-  badgeAdmin: { backgroundColor: "rgba(255, 113, 108, 0.12)" },
-  textAdmin: { color: "#ff716c" },
-  badgeTester: { backgroundColor: "rgba(136, 173, 255, 0.12)" },
-  textTester: { color: "#88adff" },
-  badgeBanned: { backgroundColor: "#ff3b30" },
-  textBannedText: { color: "#fff" },
+  aviso: { color: "#eeeef0", fontSize: 15, fontFamily: "Manrope_600SemiBold", backgroundColor: "#24282c", borderRadius: 10, overflow: "hidden", padding: 12, marginBottom: 8 },
+  error: { backgroundColor: "#171a1c", borderRadius: 12, borderWidth: 1, borderColor: "#ff716c", padding: 14, marginBottom: 8 },
+  errorTexto: { color: "#eeeef0", fontSize: 15, lineHeight: 21, fontFamily: "Manrope_500Medium" },
+  reintentar: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start", paddingRight: 16 },
+  reintentarTexto: { color: "#88adff", fontSize: 15, fontFamily: "Manrope_700Bold" },
+  cargando: { marginTop: 40 },
 
-  expandedContent: { marginTop: 14 },
-  dividerLine: { height: 1, backgroundColor: "#24282c", marginBottom: 10 },
-  detailsText: { fontSize: 13, fontFamily: "Lexend_700Bold", color: "#aaabad", marginBottom: 8, letterSpacing: 1 },
-  actionsGrid: { flexDirection: "row", gap: 8, marginBottom: 8 },
-  actionBtn: { flex: 1, backgroundColor: "#232629", paddingVertical: 11, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  actionBtnText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#eeeef0" },
-  
-  btnOutline: { borderWidth: 1, borderColor: "#88adff", backgroundColor: "transparent" },
-  textHighlight: { color: "#88adff", fontSize: 13, fontFamily: "Manrope_700Bold" },
-  
-  btnRoleActive: { backgroundColor: "#88adff", borderWidth: 1, borderColor: "#88adff" },
-  textRoleActive: { color: "#0c0e10", fontSize: 13, fontFamily: "Manrope_700Bold" },
-
-  btnDanger: { backgroundColor: "rgba(255, 75, 75, 0.15)", borderWidth: 1, borderColor: "#ff4b4b" },
-  btnDangerText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#ff716c" },
-  btnWarning: { backgroundColor: "rgba(255, 159, 10, 0.15)", borderWidth: 1, borderColor: "#ff9f0a" },
-  btnWarningText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#ff9f0a" },
-  btnSuccess: { backgroundColor: "rgba(48, 209, 88, 0.15)", borderWidth: 1, borderColor: "#30d158" },
-  btnSuccessText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#30d158" }
+  lista: { flex: 1 },
+  listaContenido: { paddingBottom: 120 },
+  fila: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 68, paddingVertical: 10, borderBottomWidth: 1, borderColor: "#24282c" },
+  filaDatos: { flex: 1 },
+  nombre: { color: "#ffffff", fontSize: 16, fontFamily: "Lexend_700Bold" },
+  correo: { color: "#aaabad", fontSize: 14, fontFamily: "Manrope_500Medium", marginTop: 1 },
+  etiquetas: { color: "#88adff", fontSize: 13, fontFamily: "Manrope_700Bold", marginTop: 2 },
+  suspendida: { color: "#ffb86c" },
+  vacio: { color: "#aaabad", fontSize: 15, textAlign: "center", marginTop: 40, fontFamily: "Manrope_500Medium" },
 });

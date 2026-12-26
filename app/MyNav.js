@@ -185,8 +185,7 @@ function AppTabs() {
         name: "ADMIN", 
         component: ScreenAdmin, 
         label: t("tab_admin", "PANEL"), 
-        icon: "shield-outline", 
-        activeColor: "#ff716c"
+        icon: "shield-outline"
       }
     ];
   } else {
@@ -214,11 +213,7 @@ function AppTabs() {
           component={screen.component}
           options={{
             tabBarLabel: screen.label,
-            tabBarIcon: ({ color, focused }) => {
-              const iconColor = (focused && screen.activeColor) ? screen.activeColor : color;
-              
-              return <Ionicons name={screen.icon} color={iconColor} size={24} />;
-            },
+            tabBarIcon: ({ color }) => <Ionicons name={screen.icon} color={color} size={24} />,
           }}
         />
       ))}
