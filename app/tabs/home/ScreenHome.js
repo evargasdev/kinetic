@@ -5,16 +5,11 @@ import { Image } from "expo-image";
 import { useCallback, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import traducciones from "../../../assets/data/traducciones.json";
 import { AuthContext } from "../../context/AuthContext";
 import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
 import { fechaLocalISO } from "../../utils/fechas";
-
-const diccNormalizado = Object.keys(traducciones).reduce((acc, key) => {
-  acc[key.toLowerCase().trim()] = traducciones[key];
-  return acc;
-}, {});
+import { nombreDeRegistro } from "../../utils/registros";
 
 export default function ScreenHome() {
   const navigation = useNavigation();
@@ -78,10 +73,7 @@ export default function ScreenHome() {
             acc[date].volumen += (curr.peso_kg * curr.repeticiones * curr.series) || 0;
             acc[date].seriesTotales += (curr.series || 0);
             
-            const nombreNormalizado = curr.nombre_ejercicio ? curr.nombre_ejercicio.toLowerCase().trim() : "";
-            const nombreTraducido = (lang === 'es' && nombreNormalizado) 
-                ? (diccNormalizado[nombreNormalizado] || curr.nombre_ejercicio).toUpperCase()
-                : (curr.nombre_ejercicio || "Exercise").toUpperCase();
+            const nombreTraducido = (nombreDeRegistro(curr, lang) || t("workout_generic")).toUpperCase();
 
             acc[date].ejercicios.add(nombreTraducido);
             return acc;
@@ -140,7 +132,7 @@ export default function ScreenHome() {
       };
 
       fetchProgressData();
-    }, [lang, user?.id])
+    }, [lang, user?.id, t])
   );
 
   // LECTURA DIRECTA DEL CONTEXTO GLOBAL (Sincronización Automática)
@@ -299,7 +291,7 @@ const styles = StyleSheet.create({
   badgeText: { color: "#0c0e10", fontSize: 9, fontFamily: "Manrope_700Bold", letterSpacing: 0.5 },
   welcomeTitle: { color: "#eeeef0", fontSize: 20, fontFamily: "Lexend_700Bold", textAlign: "center" },
   welcomeSubtitle: { color: "#747578", fontSize: 12, fontFamily: "Manrope_500Medium", marginTop: 6 },
-  sectionTitle: { color: "#ffffff", fontSize: 15, fontFamily: "Lexend_600SemiBold", marginBottom: 12, marginTop: 10, letterSpacing: 0.3 },
+  sectionTitle: { color: "#ffffff", fontSize: 15, fontFamily: "Lexend_700Bold", marginBottom: 12, marginTop: 10, letterSpacing: 0.3 },
   card: { backgroundColor: "#171a1c", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#24282c", marginBottom: 15 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   statItem: { alignItems: "center", flex: 1 },

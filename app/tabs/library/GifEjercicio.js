@@ -6,15 +6,15 @@ import { StyleSheet, Text, View } from 'react-native';
 
 // GIF de un ejercicio. Varios no existen en el servidor de la API (404):
 // en ese caso se muestra un aviso en lugar de un hueco vacío.
-export default function GifEjercicio({ url, style, ...props }) {
+export default function GifEjercicio({ url, style, compacto = false, ...props }) {
   const { t } = useTranslation();
   const [urlRota, setUrlRota] = useState(null);
 
   if (!url || urlRota === url) {
     return (
       <View style={[styles.aviso, style]}>
-        <Ionicons name="barbell-outline" size={40} color="#88adff" />
-        <Text style={styles.texto}>{t('no_animation')}</Text>
+        <Ionicons name="barbell-outline" size={compacto ? 24 : 40} color="#88adff" />
+        {!compacto && <Text style={styles.texto}>{t('no_animation')}</Text>}
       </View>
     );
   }

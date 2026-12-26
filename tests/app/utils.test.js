@@ -1,6 +1,6 @@
 /* eslint-env jest */
 import { leerSerie } from '../../app/utils/entrenamiento';
-import { fechaDeDiaSemana, fechaLocalISO } from '../../app/utils/fechas';
+import { fechaLocalISO, ultimosDias } from '../../app/utils/fechas';
 
 describe('leerSerie', () => {
   const serie = (cambios) => leerSerie({ series: '3', repeticiones: '10', peso: '60', ...cambios });
@@ -25,15 +25,9 @@ describe('fechas', () => {
     expect(fechaLocalISO(noche)).toBe('2026-01-05');
   });
 
-  // Martes 6 de enero de 2026
-  const martes = new Date(2026, 0, 6, 12);
-  test.each([
-    ['TUE', '2026-01-06'], // hoy
-    ['MON', '2026-01-05'],
-    ['SUN', '2026-01-04'],
-    ['WED', '2025-12-31'], // aún no llega: semana pasada, cruzando de año
-    ['FRI', '2026-01-02'],
-  ])('%s nunca queda en el futuro', (dia, esperada) => {
-    expect(fechaDeDiaSemana(dia, martes)).toBe(esperada);
+  test('los últimos 7 días van de hoy hacia atrás, cruzando de año', () => {
+    const dias = ultimosDias(new Date(2026, 0, 5, 23, 30));
+    expect(dias.map((d) => d.fecha)).toEqual(['2026-01-05', '2026-01-04', '2026-01-03', '2026-01-02', '2026-01-01', '2025-12-31', '2025-12-30']);
+    expect(dias[0]).toMatchObject({ es: 'Lunes', en: 'Monday' });
   });
 });

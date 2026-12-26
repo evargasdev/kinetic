@@ -8,15 +8,13 @@ export const fechaLocalISO = (date = new Date()) => {
   return `${y}-${m}-${d}`;
 };
 
-const DIAS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-// Devuelve la fecha del día elegido en la semana actual, sin pasar de hoy:
-// si el día elegido aún no llega (p. ej. viernes cuando hoy es martes),
-// se usa el de la semana pasada para no registrar entrenamientos a futuro.
-export const fechaDeDiaSemana = (dia, hoy = new Date()) => {
-  let diferencia = DIAS.indexOf(dia) - hoy.getDay();
-  if (diferencia > 0) diferencia -= 7;
-  const fecha = new Date(hoy);
-  fecha.setDate(hoy.getDate() + diferencia);
-  return fechaLocalISO(fecha);
+const DIAS = {
+  es: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
 };
+
+// Los últimos 7 días, de hoy hacia atrás: no se registran entrenamientos a futuro.
+export const ultimosDias = (hoy = new Date()) => Array.from({ length: 7 }, (_, i) => {
+  const dia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - i, 12);
+  return { fecha: fechaLocalISO(dia), es: DIAS.es[dia.getDay()], en: DIAS.en[dia.getDay()] };
+});

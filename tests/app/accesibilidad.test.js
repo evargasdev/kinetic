@@ -125,7 +125,7 @@ test('Progreso, al registrar un entrenamiento', async () => {
   fireEvent.press(screen.getAllByRole('button')[0]);
   await asentar();
   revisar();
-  fireEvent.press(screen.getByText('Pecho'));
+  fireEvent.press(screen.getByRole('button', { name: /^Ejercicio Uno/ }));
   expect(screen.getByLabelText('Series')).toBeTruthy();
   revisar();
 });
