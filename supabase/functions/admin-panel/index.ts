@@ -1,10 +1,12 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { vaciarCarpeta } from './avatares.ts';
 
 type AdminAction = 'list' | 'update-role' | 'toggle-active' | 'delete-user';
 
 const ROLES_VALIDOS = ['user', 'tester', 'admin'] as const;
 type Rol = (typeof ROLES_VALIDOS)[number];
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Cabeceras CORS necesarias para permitir peticiones desde localhost y Expo Web
 const corsHeaders = {
@@ -99,7 +101,7 @@ serve(async (req: Request) => {
 
       const { data: usuariosData, error: usuariosError } = await adminClient
         .from('usuarios')
-        .select('id, usuario_id, nombre, edad, peso_kg, altura_cm, nivel_experiencia, objetivo, foto_url, rol, activo')
+        .select('id, usuario_id, nombre, foto_url, rol, activo')
         .order('nombre', { ascending: true });
       if (usuariosError) return error(usuariosError.message, 500);
 
@@ -113,11 +115,6 @@ serve(async (req: Request) => {
           email: emailMap.get(item.usuario_id) ?? null,
           role: item.rol ?? 'user',
           active: item.activo ?? true,
-          edad: item.edad,
-          peso_kg: item.peso_kg,
-          altura_cm: item.altura_cm,
-          nivel_experiencia: item.nivel_experiencia,
-          objetivo: item.objetivo,
           foto_url: item.foto_url,
         }))
         .filter((item) => {
@@ -154,7 +151,11 @@ serve(async (req: Request) => {
     if (action === 'delete-user') {
       if (!userId) return error('Missing parameters', 400);
 
-      // Borra el usuario de Auth (el perfil se elimina si la FK tiene ON DELETE CASCADE)
+      // Primero las fotos: si fallan, la cuenta sigue en el panel y se puede reintentar
+      if (!UUID.test(userId)) return error('Missing or invalid parameters', 400);
+      await vaciarCarpeta(adminClient.storage.from('avatars'), userId);
+
+      // El perfil y los entrenamientos se borran en cascada con el usuario de Auth
       const { error: authError } = await adminClient.auth.admin.deleteUser(userId);
       if (authError) return error(authError.message, 500);
       return jsonResponse({ success: true });

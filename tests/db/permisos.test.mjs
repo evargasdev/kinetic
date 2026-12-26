@@ -117,6 +117,29 @@ test('una cuenta suspendida no puede tocar los avatares', async () => {
   assert.equal((await como('service_role', null, "DELETE FROM storage.objects WHERE bucket_id = 'avatars' RETURNING id")).length, 2);
 });
 
+test('eliminar una cuenta borra su perfil y sus entrenamientos, y nada más', async () => {
+  await db.exec(`DELETE FROM auth.users WHERE id = '${ANA}'`);
+  for (const tabla of ['usuarios', 'registro_progreso']) {
+    assert.deepEqual((await db.query(`SELECT usuario_id FROM public.${tabla}`)).rows, [{ usuario_id: BETO }], tabla);
+  }
+});
+
+test('no se pueden guardar entrenamientos de una cuenta que no existe', async () => {
+  await assert.rejects(
+    db.exec("INSERT INTO public.registro_progreso (usuario_id, peso_kg, repeticiones) VALUES ('00000000-0000-0000-0000-00000000000c', 1, 1)"),
+    { code: '23503' },
+  );
+});
+
+test('ligar los entrenamientos a las cuentas no borra los huérfanos que ya había', async () => {
+  const nombre = 'registro_progreso_usuario_id_fkey';
+  const migracion = readdirSync(new URL(MIGRACIONES, import.meta.url)).find((f) => f.endsWith('_borrar_progreso_con_la_cuenta.sql'));
+  await db.exec(`ALTER TABLE public.registro_progreso DROP CONSTRAINT ${nombre}; DELETE FROM auth.users WHERE id = '${ANA}'`);
+  await db.exec(leer(MIGRACIONES + migracion));
+  const { rows } = await db.query('SELECT count(*)::int AS n FROM public.registro_progreso');
+  assert.deepEqual(rows, [{ n: 2 }]);
+});
+
 test('queda un solo recordatorio diario activo', async () => {
   const { rows } = await db.query('SELECT jobname FROM cron.job WHERE active');
   assert.deepEqual(rows, [{ jobname: 'notificaciones-diarias-kinetic' }]);

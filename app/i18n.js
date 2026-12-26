@@ -327,7 +327,7 @@ const resources = {
             adm_link_done: "Enlace enviado a {{email}}.",
             adm_delete: "Eliminar cuenta",
             adm_delete_ask: "¿Eliminar la cuenta de {{name}}?",
-            adm_delete_note: "Perderá su acceso y su perfil. No se puede deshacer; si dudas, suspéndela.",
+            adm_delete_note: "Se borrarán su acceso, su perfil, sus entrenamientos y sus fotos. No se puede deshacer; si dudas, suspéndela.",
             adm_type_to_confirm: "Escribe \"{{text}}\" para confirmar",
             adm_delete_done: "Cuenta de {{name}} eliminada.",
 
@@ -671,7 +671,7 @@ const resources = {
             adm_link_done: "Link sent to {{email}}.",
             adm_delete: "Delete account",
             adm_delete_ask: "Delete the account of {{name}}?",
-            adm_delete_note: "They will lose their access and profile. This cannot be undone; if in doubt, suspend it.",
+            adm_delete_note: "Their access, profile, workouts and photos will be deleted. This cannot be undone; if in doubt, suspend it.",
             adm_type_to_confirm: "Type \"{{text}}\" to confirm",
             adm_delete_done: "Account of {{name}} deleted.",
 
