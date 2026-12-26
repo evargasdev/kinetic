@@ -1,11 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Animated, StyleSheet, Text, View } from 'react-native';
-import { claveDeRegistro, redondear, volumenDe, zonasDeRegistro } from '../../../utils/registros';
+import { COLOR_ZONA, claveDeRegistro, redondear, volumenDe, zonasDeRegistro } from '../../../utils/registros';
 
-const COLORES = {
-  chest: '#ffd166', back: '#88adff', legs: '#ff716c', shoulders: '#88ff88', arms: '#eeeef0', core: '#ffb86c', cardio: '#c9a7ff',
-};
 const MAX_DISCOS = 8; // por lado, para que quepa en pantallas estrechas
 
 // La sesión del día como una barra: cada ejercicio guardado es un disco.
@@ -36,7 +33,7 @@ export default function BarraSesion({ registros, nuevoId, dia }) {
     .slice(-MAX_DISCOS);
 
   const lado = (signo) => discos.map((r) => {
-    const estilo = { height: 34 + 38 * (volumenDe(r) / mayor), backgroundColor: COLORES[zonasDeRegistro(r)[0]] || '#8b8d91' };
+    const estilo = { height: 34 + 38 * (volumenDe(r) / mayor), backgroundColor: COLOR_ZONA[zonasDeRegistro(r)[0]] || '#8b8d91' };
     const mover = entrada.interpolate({ inputRange: [0, 1], outputRange: [signo * 90, 0] });
     return r.id === nuevoId
       ? <Animated.View key={r.id} style={[styles.disco, estilo, { transform: [{ translateX: mover }] }]} />

@@ -8,7 +8,8 @@ import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
 import { CATEGORIAS } from "../../utils/ejercicios";
 import { errorApp, mensajeDeError } from "../../utils/errores";
-import { nombreDeRegistro, zonasDeRegistro } from "../../utils/registros";
+import { COLOR_ZONA, nombreDeRegistro, zonasDeRegistro } from "../../utils/registros";
+import { sugerirZona } from "../../utils/resumen";
 import ModalEditarRegistro from "./ModalEditarRegistro";
 import RegistrarEntrenamiento from "./registro/RegistrarEntrenamiento";
 
@@ -39,21 +40,21 @@ export default function ScreenHistory() {
     en: { MON: "MON", TUE: "TUE", WED: "WED", THU: "THU", FRI: "FRI", SAT: "SAT", SUN: "SUN" }
   };
 
-  // --- NUEVA FUNCIÓN: RECOMENDACIÓN DIARIA BASADA EN CIENCIA (PPL) ---
-  const obtenerSugerenciaDelDia = () => {
-    const diaActual = new Date().getDay(); // 0 = Domingo, 1 = Lunes, etc.
-    const rutinas = {
-      1: { zona: "chest", tipo: t("suggest_push"), musculos: t("suggest_push_muscles"), icon: "arrow-up-bold-circle-outline", color: "#88adff" }, // Lunes
-      2: { zona: "back", tipo: t("suggest_pull"), musculos: t("suggest_pull_muscles"), icon: "arrow-down-bold-circle-outline", color: "#88ff88" }, // Martes
-      3: { zona: "legs", tipo: t("suggest_legs"), musculos: t("suggest_legs_muscles"), icon: "run", color: "#ffb86c" }, // Miércoles
-      4: { zona: "chest", tipo: t("suggest_push"), musculos: t("suggest_push_muscles"), icon: "arrow-up-bold-circle-outline", color: "#88adff" }, // Jueves
-      5: { zona: "back", tipo: t("suggest_pull"), musculos: t("suggest_pull_muscles"), icon: "arrow-down-bold-circle-outline", color: "#88ff88" }, // Viernes
-      6: { zona: "legs", tipo: t("suggest_legs_core"), musculos: t("suggest_legs_core_muscles"), icon: "run", color: "#ffb86c" }, // Sábado
-      0: { zona: "cardio", tipo: t("suggest_rest"), musculos: t("suggest_rest_muscles"), icon: "yoga", color: "#ff716c" } // Domingo
-    };
-    return rutinas[diaActual];
+  // --- SUGERENCIA SEGÚN LO QUE HAS ENTRENADO ---
+  const sugerencia = sugerirZona(historySessions);
+  const textosSugerencia = {
+    inicio: () => ({ titulo: t("suggest_start"), motivo: t("suggest_start_why"), icono: "dumbbell", color: "#88adff" }),
+    descanso: () => ({ titulo: t("suggest_rest"), motivo: t("suggest_rest_why", { days: sugerencia.dias }), icono: "yoga", color: COLOR_ZONA.cardio }),
+    zona: () => ({
+      titulo: CATEGORIAS[sugerencia.zona][lang],
+      motivo: sugerencia.dias === null ? t("suggest_never")
+        : sugerencia.dias === 0 ? t("suggest_today")
+          : sugerencia.dias === 1 ? t("suggest_yesterday") : t("suggest_days_ago", { days: sugerencia.dias }),
+      icono: "dumbbell",
+      color: COLOR_ZONA[sugerencia.zona],
+    }),
   };
-  const sugerenciaHoy = obtenerSugerenciaDelDia();
+  const sugerenciaHoy = textosSugerencia[sugerencia.tipo]();
 
   const nombreEnMayusculas = (registro) => nombreDeRegistro(registro, lang).toUpperCase();
 
@@ -208,14 +209,14 @@ export default function ScreenHistory() {
         </TouchableOpacity>
 
         {/* La sugerencia abre el registro con esa zona ya filtrada */}
-        <TouchableOpacity accessibilityRole="button" style={styles.suggestionCard} onPress={() => setRegistrando({ categoria: sugerenciaHoy.zona })}>
+        <TouchableOpacity accessibilityRole="button" style={styles.suggestionCard} onPress={() => setRegistrando({ categoria: sugerencia.zona })}>
           <View style={[styles.suggestionIconBox, { backgroundColor: sugerenciaHoy.color + '20' }]}>
-            <AwesomeIcon name={sugerenciaHoy.icon} size={28} color={sugerenciaHoy.color} />
+            <AwesomeIcon name={sugerenciaHoy.icono} size={28} color={sugerenciaHoy.color} />
           </View>
           <View style={styles.suggestionTexts}>
             <Text style={styles.suggestionTitle}>{t("suggestion_today")}</Text>
-            <Text style={[styles.suggestionMainText, { color: sugerenciaHoy.color }]}>{sugerenciaHoy.tipo}</Text>
-            <Text style={styles.suggestionSubText}>{sugerenciaHoy.musculos}</Text>
+            <Text style={[styles.suggestionMainText, { color: sugerenciaHoy.color }]}>{sugerenciaHoy.titulo}</Text>
+            <Text style={styles.suggestionSubText}>{sugerenciaHoy.motivo}</Text>
           </View>
           <Ionicons name="chevron-forward" size={20} color="#aaabad" />
         </TouchableOpacity>

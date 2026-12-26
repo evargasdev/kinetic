@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AwesomeIcon from "@react-native-vector-icons/material-design-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
-import { useCallback, useContext, useState } from "react";
+import React, { useCallback, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { AuthContext } from "../../context/AuthContext";
@@ -10,6 +10,7 @@ import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
 import { fechaLocalISO } from "../../utils/fechas";
 import { nombreDeRegistro } from "../../utils/registros";
+import { resumenSemana } from "../../utils/resumen";
 
 export default function ScreenHome() {
   const navigation = useNavigation();
@@ -19,7 +20,7 @@ export default function ScreenHome() {
   const [loading, setLoading] = useState(true);
   const [historyData, setHistoryData] = useState([]);
   const [chartData, setChartData] = useState([]);
-  const [weeklyStats, setWeeklyStats] = useState({ kcal: 0, minutes: 0, streak: 0 });
+  const [semana, setSemana] = useState(() => resumenSemana([]));
 
   const lang = i18n.language === 'es' ? 'es' : 'en';
 
@@ -51,6 +52,14 @@ export default function ScreenHome() {
     return obj; 
   };
 
+  // Se compara solo si hay con qué: sin semana anterior no se inventa un porcentaje
+  const notaSemana = () => {
+    if (!semana.dias) return t("week_empty");
+    if (semana.cambio === null) return t("week_first");
+    if (semana.cambio === 0) return t("week_same");
+    return t(semana.cambio > 0 ? "week_more" : "week_less", { percent: Math.abs(semana.cambio) });
+  };
+
   useFocusEffect(
     useCallback(() => {
       const fetchProgressData = async () => {
@@ -69,9 +78,8 @@ export default function ScreenHome() {
 
           const agrupadoPorDia = (progressData || []).reduce((acc, curr) => {
             const date = curr.fecha || fechaLocalISO();
-            if (!acc[date]) acc[date] = { dateStr: date, volumen: 0, seriesTotales: 0, ejercicios: new Set() };
+            if (!acc[date]) acc[date] = { dateStr: date, volumen: 0, ejercicios: new Set() };
             acc[date].volumen += (curr.peso_kg * curr.repeticiones * curr.series) || 0;
-            acc[date].seriesTotales += (curr.series || 0);
             
             const nombreTraducido = (nombreDeRegistro(curr, lang) || t("workout_generic")).toUpperCase();
 
@@ -82,14 +90,12 @@ export default function ScreenHome() {
           const hoy = new Date();
           const ultimos7Dias = [];
           const nombresDias = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-          let totalSeriesSemana = 0;
 
           for (let i = 6; i >= 0; i--) {
             const d = new Date(hoy);
             d.setDate(d.getDate() - i);
             const dateStr = fechaLocalISO(d);
             const infoDia = agrupadoPorDia[dateStr];
-            if (infoDia) totalSeriesSemana += infoDia.seriesTotales;
             ultimos7Dias.push({
               dayKey: nombresDias[d.getDay()],
               value: infoDia ? infoDia.volumen : 0,
@@ -100,11 +106,7 @@ export default function ScreenHome() {
           const maxVolumen = Math.max(...ultimos7Dias.map(d => d.value), 1);
           setChartData(ultimos7Dias.map(d => ({ ...d, heightPercentage: (d.value / maxVolumen) * 100 })));
 
-          setWeeklyStats({
-            kcal: Math.round(totalSeriesSemana * 15),
-            minutes: Math.round(totalSeriesSemana * 2.5),
-            streak: Object.keys(agrupadoPorDia).length 
-          });
+          setSemana(resumenSemana(progressData || [], hoy));
 
           const diasOrdenados = Object.keys(agrupadoPorDia).sort((a, b) => new Date(b) - new Date(a));
           const historialReciente = diasOrdenados.slice(0, 3).map(dateStr => {
@@ -174,29 +176,25 @@ export default function ScreenHome() {
         </Text>
       </View>
 
-      <Text style={styles.sectionTitle}>{lang === 'es' ? "Resumen Dinámico" : "Dynamic Summary"}</Text>
+      <Text style={styles.sectionTitle}>{t("last_7_days")}</Text>
       <View style={styles.card}>
         <View style={styles.row}>
-          <View style={styles.statItem}>
-            <AwesomeIcon name="fire" size={28} color="#ff716c" />
-            <Text style={styles.statLabel}>{t("kcal_burned", lang === 'es' ? "Kcal quemadas" : "Calories Burned")}</Text>
-            <Text style={styles.statValue}>{weeklyStats.kcal} Kcal</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <AwesomeIcon name="clock-outline" size={28} color="#88adff" />
-            <Text style={styles.statLabel}>{t("total_time", lang === 'es' ? "Tiempo Total" : "Total Time")}</Text>
-            <Text style={styles.statValue}>{weeklyStats.minutes} min</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <AwesomeIcon name="trophy-outline" size={28} color="#88ff88" />
-            <Text style={styles.statLabel}>{lang === 'es' ? "Días Activos" : "Active Days"}</Text>
-            <Text style={styles.statValue}>
-              {weeklyStats.streak} {weeklyStats.streak === 1 ? (lang === 'es' ? "día" : "day") : (lang === 'es' ? "días" : "days")}
-            </Text>
-          </View>
+          {[
+            { icono: "calendar-check", color: "#88adff", etiqueta: t("days_trained"), valor: semana.dias },
+            { icono: "weight-lifter", color: "#ffb86c", etiqueta: t("total_volume"), valor: `${semana.volumen} kg` },
+            { icono: "trophy-outline", color: "#88ff88", etiqueta: t("records"), valor: semana.records },
+          ].map(({ icono, color, etiqueta, valor }, i) => (
+            <React.Fragment key={icono}>
+              {i > 0 && <View style={styles.statDivider} />}
+              <View style={styles.statItem}>
+                <AwesomeIcon name={icono} size={28} color={color} />
+                <Text style={styles.statLabel}>{etiqueta}</Text>
+                <Text style={styles.statValue}>{valor}</Text>
+              </View>
+            </React.Fragment>
+          ))}
         </View>
+        <Text style={styles.weekNote}>{notaSemana()}</Text>
       </View>
 
       <Text style={styles.sectionTitle}>{lang === 'es' ? "Gráfica de Tendencia de Volumen" : "Volume Trend Chart"}</Text>
@@ -297,7 +295,8 @@ const styles = StyleSheet.create({
   statItem: { alignItems: "center", flex: 1 },
   statDivider: { width: 1, height: 40, backgroundColor: "#24282c" },
   statLabel: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 8, marginBottom: 4, textAlign: "center" },
-  statValue: { color: "#eeeef0", fontSize: 13, fontFamily: "Lexend_700Bold" },
+  statValue: { color: "#eeeef0", fontSize: 17, fontFamily: "Lexend_700Bold" },
+  weekNote: { color: "#eeeef0", fontSize: 14, fontFamily: "Manrope_500Medium", textAlign: "center", marginTop: 16 },
   chartTitle: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginBottom: 15 },
   chartContainer: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", height: 110, paddingHorizontal: 5 },
   chartColumn: { alignItems: "center", flex: 1 },

@@ -19,6 +19,10 @@ export const nombreDeRegistro = (registro, idioma) => {
   return (idioma === 'es' && antiguos.get(limpiar(original))) || original;
 };
 
+export const COLOR_ZONA = {
+  chest: '#ffd166', back: '#88adff', legs: '#ff716c', shoulders: '#88ff88', arms: '#eeeef0', core: '#ffb86c', cardio: '#c9a7ff',
+};
+
 // Zona de los registros antiguos, deducida del nombre
 const PISTAS = [
   ['chest', /pecho|press|chest|apertura|flexión/],
