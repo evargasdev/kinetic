@@ -106,7 +106,7 @@ export default function ScreenGym() {
                 });
                 setGyms(resultados);
             } catch (e) {
-                if (e.name === 'AbortError') return;
+                if (controller.signal.aborted) return; // la canceló una búsqueda más nueva
                 console.error("Error buscando gimnasios:", e.message);
                 setError(t("search_error"));
             } finally {

@@ -78,7 +78,7 @@ export default function ScreenCalculator() {
             <View style={styles.placeholderView} />
           </View>
 
-          <ScrollView 
+          <ScrollView keyboardShouldPersistTaps="handled" 
             contentContainerStyle={styles.content} 
             showsVerticalScrollIndicator={false}
           >

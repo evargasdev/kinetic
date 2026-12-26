@@ -129,7 +129,7 @@ export default function ScreenEditProfile() {
 
   return (
     <View style={styles.container}>
-      <ScrollView
+      <ScrollView keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}

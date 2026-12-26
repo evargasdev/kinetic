@@ -25,3 +25,4 @@ jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: async () => ({ status: 'denied' }),
   getExpoPushTokenAsync: async () => ({ data: null }),
 }));
+require('react-native-gesture-handler/jestSetup');

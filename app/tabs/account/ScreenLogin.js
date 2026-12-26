@@ -67,7 +67,7 @@ export default function LoginScreen({ navigation }) {
             style={styles.container}
         >
             <TouchableWithoutFeedback accessible={false} onPress={Keyboard.dismiss}>
-                <ScrollView 
+                <ScrollView keyboardShouldPersistTaps="handled" 
                     contentContainerStyle={styles.scrollContainer} 
                     showsVerticalScrollIndicator={false}
                     bounces={false}
