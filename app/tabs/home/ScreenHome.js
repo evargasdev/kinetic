@@ -1,322 +1,331 @@
-import { Ionicons } from '@expo/vector-icons';
-import AwesomeIcon from "@react-native-vector-icons/material-design-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
-import React, { useCallback, useContext, useState } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { AuthContext } from "../../context/AuthContext";
-import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
+import { mensajeDeError } from "../../utils/errores";
 import { fechaLocalISO } from "../../utils/fechas";
-import { nombreDeRegistro } from "../../utils/registros";
-import { resumenSemana } from "../../utils/resumen";
+import { fechaHumana } from "../../utils/progreso";
+import { claveDeRegistro, nombreDeRegistro, redondear, volumenDe } from "../../utils/registros";
+import { diasDeLaSemana, resumenSemana, sugerirZona, textoSugerencia } from "../../utils/resumen";
+import { cargarRutinas } from "../../utils/rutinas";
+import RegistrarEntrenamiento from "./registro/RegistrarEntrenamiento";
 
+const MAX_RUTINAS = 3;
+
+// Inicio responde, por orden: qué hago hoy, cómo voy esta semana y qué hice antes
 export default function ScreenHome() {
   const navigation = useNavigation();
   const { user } = useContext(AuthContext);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const idioma = i18n.language === "es" ? "es" : "en";
 
-  const [loading, setLoading] = useState(true);
-  const [historyData, setHistoryData] = useState([]);
-  const [chartData, setChartData] = useState([]);
-  const [semana, setSemana] = useState(() => resumenSemana([]));
+  const [registros, setRegistros] = useState(null); // null: aún no se han podido cargar
+  const [rutinas, setRutinas] = useState([]);
+  const [error, setError] = useState(null);
+  const [registrando, setRegistrando] = useState(null); // { categoria, rutina }
 
-  const lang = i18n.language === 'es' ? 'es' : 'en';
-
-  const dayTranslations = {
-    es: { SUN: "DOM", MON: "LUN", TUE: "MAR", WED: "MIE", THU: "JUE", FRI: "VIE", SAT: "SAB" },
-    en: { SUN: "SUN", MON: "MON", TUE: "TUE", WED: "WED", THU: "THU", FRI: "FRI", SAT: "SAT" }
-  };
-
-  const obtenerNivelTraducido = (nivelBD) => {
-    if (!nivelBD) return lang === 'es' ? "PRINCIPIANTE" : "BEGINNER";
-    const nivelLower = nivelBD.toLowerCase();
-    if (nivelLower.includes("principiante")) return lang === 'es' ? "PRINCIPIANTE" : "BEGINNER";
-    if (nivelLower.includes("intermedio")) return lang === 'es' ? "INTERMEDIO" : "INTERMEDIATE";
-    if (nivelLower.includes("avanzado")) return lang === 'es' ? "AVANZADO" : "ADVANCED";
-    return nivelBD.toUpperCase();
-  };
-
-  const traducirObjetivo = (obj) => {
-    if (!obj) return lang === 'es' ? "No definido" : "Not defined";
-    const o = obj.toLowerCase();
-    if (lang === 'en') {
-      if (o.includes("mantener")) return "Maintain Weight"; // antes que "peso"
-      if (o.includes("grasa") || o.includes("peso")) return "Lose Fat";
-      if (o.includes("musculo") || o.includes("músculo") || o.includes("volumen")) return "Build Muscle";
-      if (o.includes("fuerza")) return "Gain Strength";
-      if (o.includes("resistencia")) return "Endurance";
-      return "General Fitness";
+  const cargar = useCallback(async () => {
+    if (!user?.id) return;
+    setError(null);
+    try {
+      const { data, error: fallo } = await supabase
+        .from("registro_progreso")
+        .select("*")
+        .eq("usuario_id", user.id)
+        .order("fecha", { ascending: false });
+      if (fallo) throw fallo;
+      setRegistros(data ?? []);
+    } catch (fallo) {
+      setError(fallo);
     }
-    return obj; 
-  };
+  }, [user?.id]);
 
-  // Se compara solo si hay con qué: sin semana anterior no se inventa un porcentaje
-  const notaSemana = () => {
-    if (!semana.dias) return t("week_empty");
-    if (semana.cambio === null) return t("week_first");
-    if (semana.cambio === 0) return t("week_same");
-    return t(semana.cambio > 0 ? "week_more" : "week_less", { percent: Math.abs(semana.cambio) });
-  };
+  const leerRutinas = useCallback(async () => {
+    try {
+      setRutinas(await cargarRutinas());
+    } catch (fallo) {
+      // Son un atajo: sin ellas Inicio sigue sirviendo, y Progreso explica el fallo
+      console.warn("Rutinas no disponibles en Inicio:", fallo.message);
+    }
+  }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      const fetchProgressData = async () => {
-        try {
-          setLoading(true);
-          
-          if (!user?.id) return;
+  useFocusEffect(useCallback(() => { cargar(); leerRutinas(); }, [cargar, leerRutinas]));
 
-          const { data: progressData, error: progressError } = await supabase
-            .from("registro_progreso")
-            .select("*")
-            .eq("usuario_id", user.id)
-            .order("fecha", { ascending: false });
+  const nombre = user?.profile?.nombre || user?.email?.split("@")[0] || t("default_athlete");
+  const foto = user?.profile?.foto_url || user?.profile?.avatar_url || null;
 
-          if (progressError) throw progressError;
-
-          const agrupadoPorDia = (progressData || []).reduce((acc, curr) => {
-            const date = curr.fecha || fechaLocalISO();
-            if (!acc[date]) acc[date] = { dateStr: date, volumen: 0, ejercicios: new Set() };
-            acc[date].volumen += (curr.peso_kg * curr.repeticiones * curr.series) || 0;
-            
-            const nombreTraducido = (nombreDeRegistro(curr, lang) || t("workout_generic")).toUpperCase();
-
-            acc[date].ejercicios.add(nombreTraducido);
-            return acc;
-          }, {});
-
-          const hoy = new Date();
-          const ultimos7Dias = [];
-          const nombresDias = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-
-          for (let i = 6; i >= 0; i--) {
-            const d = new Date(hoy);
-            d.setDate(d.getDate() - i);
-            const dateStr = fechaLocalISO(d);
-            const infoDia = agrupadoPorDia[dateStr];
-            ultimos7Dias.push({
-              dayKey: nombresDias[d.getDay()],
-              value: infoDia ? infoDia.volumen : 0,
-              completed: !!infoDia
-            });
-          }
-
-          const maxVolumen = Math.max(...ultimos7Dias.map(d => d.value), 1);
-          setChartData(ultimos7Dias.map(d => ({ ...d, heightPercentage: (d.value / maxVolumen) * 100 })));
-
-          setSemana(resumenSemana(progressData || [], hoy));
-
-          const diasOrdenados = Object.keys(agrupadoPorDia).sort((a, b) => new Date(b) - new Date(a));
-          const historialReciente = diasOrdenados.slice(0, 3).map(dateStr => {
-            const obj = agrupadoPorDia[dateStr];
-            const arrEjercicios = Array.from(obj.ejercicios);
-            
-            const yMas = lang === 'es' ? 'y más' : 'and more';
-            const actividadStr = arrEjercicios.length > 2 ? `${arrEjercicios[0]}, ${arrEjercicios[1]} ${yMas}` : arrEjercicios.join(" & ");
-            
-            return {
-              day: dateStr,
-              activity: actividadStr || (lang === 'es' ? "Entrenamiento" : "Workout"),
-              value: Math.round(obj.volumen),
-              completed: true
-            };
-          });
-
-          setHistoryData(historialReciente);
-
-        } catch (error) {
-          console.error("Error cargando el progreso del Home:", error.message);
-        } finally {
-          setLoading(false);
-        }
-      };
-
-      fetchProgressData();
-    }, [lang, user?.id, t])
-  );
-
-  // LECTURA DIRECTA DEL CONTEXTO GLOBAL (Sincronización Automática)
-  const userName = user?.profile?.nombre || user?.email?.split("@")[0] || t("default_athlete");
-  const avatarUrl = user?.profile?.foto_url || user?.profile?.avatar_url || null;
-  const rawLevel = user?.profile?.nivel_experiencia || user?.profile?.nivel || "Principiante";
-  const objetivoUsuario = user?.profile?.objetivo;
-
-  if (loading) {
+  const contenido = () => {
+    if (!registros && error) {
+      return (
+        <View style={styles.tarjeta}>
+          <Text style={styles.texto}>{t("home_load_error")} {mensajeDeError(error)}</Text>
+          <Enlace texto={t("retry")} onPress={cargar} />
+        </View>
+      );
+    }
+    if (!registros) return <ActivityIndicator size="large" color="#88adff" style={styles.cargando} />;
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#88adff" />
-        <Text style={styles.loadingText}>{lang === 'es' ? "Sincronizando perfil Kinetic..." : "Syncing Kinetic profile..."}</Text>
+      <>
+        <Hoy registros={registros} rutinas={rutinas} idioma={idioma} onRegistrar={setRegistrando} />
+        {registros.length > 0 && (
+          <>
+            <Semana registros={registros} idioma={idioma} />
+            <Ultimos registros={registros} idioma={idioma} onVerTodo={() => navigation.navigate("PROGRESS")} />
+          </>
+        )}
+        <TouchableOpacity accessibilityRole="button" style={styles.calculadora} onPress={() => navigation.navigate("ScreenCalculator")}>
+          <Ionicons name="calculator-outline" size={24} color="#88adff" />
+          <View style={styles.crece}>
+            <Text style={styles.filaTitulo}>{t("calc_title")}</Text>
+            <Text style={styles.filaDetalle}>{t("calc_hint")}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#aaabad" />
+        </TouchableOpacity>
+      </>
+    );
+  };
+
+  return (
+    <View style={styles.pantalla}>
+      {registrando && (
+        <RegistrarEntrenamiento
+          registros={registros}
+          categoriaInicial={registrando.categoria}
+          rutina={registrando.rutina}
+          onGuardado={(nuevo) => setRegistros((previos) => [nuevo, ...previos])}
+          onCerrar={() => { setRegistrando(null); cargar(); }}
+        />
+      )}
+      <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
+        <View style={styles.cabecera}>
+          <Text style={styles.saludo} accessibilityRole="header" numberOfLines={2}>{t("hello", { name: nombre })}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("tab_profile")} onPress={() => navigation.navigate("PROFILE")}>
+            {foto
+              ? <Image source={{ uri: foto }} style={styles.foto} contentFit="cover" cachePolicy="memory-disk" transition={200} />
+              : <View style={[styles.foto, styles.sinFoto]}><Ionicons name="person" size={24} color="#aaabad" /></View>}
+          </TouchableOpacity>
+        </View>
+        {contenido()}
+      </ScrollView>
+    </View>
+  );
+}
+
+// Lo primero que se ve: una sola propuesta y un botón para empezar
+function Hoy({ registros, rutinas, idioma, onRegistrar }) {
+  const { t } = useTranslation();
+  const deHoy = registros.filter((r) => r.fecha === fechaLocalISO());
+  const sugerencia = sugerirZona(registros);
+  const { titulo, motivo } = textoSugerencia(t, idioma, sugerencia);
+  const libre = () => onRegistrar({ categoria: null });
+
+  if (!registros.length) {
+    return (
+      <View style={styles.hoy}>
+        <Text style={styles.hoyTitulo}>{t("first_title")}</Text>
+        {["first_step_1", "first_step_2", "first_step_3"].map((paso, i) => (
+          <View key={paso} style={styles.paso}>
+            <Text style={styles.pasoNumero}>{i + 1}</Text>
+            <Text style={styles.pasoTexto}>{t(paso)}</Text>
+          </View>
+        ))}
+        <Principal texto={t("first_button")} onPress={libre} />
       </View>
     );
   }
 
+  let tarjeta;
+  if (deHoy.length) {
+    const ejercicios = new Set(deHoy.map(claveDeRegistro)).size;
+    const kilos = redondear(deHoy.reduce((suma, r) => suma + volumenDe(r), 0));
+    tarjeta = {
+      titulo: t("today_done"),
+      motivo: t("today_done_detail", { exercises: t(ejercicios === 1 ? "exercise_one" : "exercise_many", { total: ejercicios }), weight: kilos }),
+      boton: t("add_another"),
+      accion: libre,
+    };
+  } else if (sugerencia.tipo === "descanso") {
+    tarjeta = { titulo, motivo, boton: t("train_anyway"), accion: libre };
+  } else {
+    tarjeta = {
+      titulo: t("today_zone", { zone: titulo.toLowerCase() }),
+      motivo,
+      boton: t("train_zone", { zone: titulo.toLowerCase() }),
+      accion: () => onRegistrar({ categoria: sugerencia.zona }),
+      otra: true,
+    };
+  }
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-      
-      <View style={styles.welcomeCard}>
-        <View style={styles.avatarWrapper}>
-          {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={styles.avatar} contentFit="cover" cachePolicy="memory-disk" transition={200} />
-          ) : (
-            <View style={styles.avatarPlaceholder}>
-              <Ionicons name="person" size={40} color="#aaabad" />
-            </View>
-          )}
-          <View style={styles.badgeContainer}>
-            <Text style={styles.badgeText}>{obtenerNivelTraducido(rawLevel)}</Text>
-          </View>
-        </View>
-        <Text style={styles.welcomeTitle}>
-          {lang === 'es' ? '¡' : ''}{lang === 'es' ? 'Bienvenido' : 'Welcome'}, {userName}{lang === 'es' ? '!' : ''}
-        </Text>
-        <Text style={styles.welcomeSubtitle}>
-          {lang === 'es' ? 'Estado: Activo' : 'Status: Active'} | {lang === 'es' ? 'Objetivo' : 'Objective'}: {traducirObjetivo(objetivoUsuario)}
-        </Text>
-      </View>
+    <View style={styles.hoy}>
+      <Text style={styles.hoyTitulo}>{tarjeta.titulo}</Text>
+      <Text style={styles.hoyMotivo}>{tarjeta.motivo}</Text>
+      <Principal texto={tarjeta.boton} onPress={tarjeta.accion} />
+      {tarjeta.otra && <Enlace centrado texto={t("train_other")} onPress={libre} />}
 
-      <Text style={styles.sectionTitle}>{t("last_7_days")}</Text>
-      <View style={styles.card}>
-        <View style={styles.row}>
-          {[
-            { icono: "calendar-check", color: "#88adff", etiqueta: t("days_trained"), valor: semana.dias },
-            { icono: "weight-lifter", color: "#ffb86c", etiqueta: t("total_volume"), valor: `${semana.volumen} kg` },
-            { icono: "trophy-outline", color: "#88ff88", etiqueta: t("records"), valor: semana.records },
-          ].map(({ icono, color, etiqueta, valor }, i) => (
-            <React.Fragment key={icono}>
-              {i > 0 && <View style={styles.statDivider} />}
-              <View style={styles.statItem}>
-                <AwesomeIcon name={icono} size={28} color={color} />
-                <Text style={styles.statLabel}>{etiqueta}</Text>
-                <Text style={styles.statValue}>{valor}</Text>
-              </View>
-            </React.Fragment>
-          ))}
-        </View>
-        <Text style={styles.weekNote}>{notaSemana()}</Text>
-      </View>
-
-      <Text style={styles.sectionTitle}>{lang === 'es' ? "Gráfica de Tendencia de Volumen" : "Volume Trend Chart"}</Text>
-      <View style={styles.card}>
-        <Text style={styles.chartTitle}>{lang === 'es' ? "Carga total de peso movido por día" : "Total weight load moved per day"}</Text>
-        <View style={styles.chartContainer}>
-          {chartData.map((item, index) => (
-            <View key={index} style={styles.chartColumn}>
-              <View style={styles.barBackground}>
-                <View 
-                  style={[styles.barFill, { height: `${item.heightPercentage || 0}%` }, item.completed ? styles.barActive : styles.barInactive]} 
-                />
-              </View>
-              <Text style={[styles.chartDayText, item.completed && {color: "#fff"}]}>
-                {dayTranslations[lang][item.dayKey]}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <TouchableOpacity accessibilityRole="button" style={styles.progressWidget} onPress={() => navigation.navigate("PROGRESS")} >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <AwesomeIcon name="trending-up" size={22} color="#88adff" />
-          <Text style={styles.progressWidgetText}>{lang === 'es' ? "Ver análisis detallado de progreso" : "View detailed progress analysis"}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color="#aaabad" />
-      </TouchableOpacity>
-
-      <Text style={styles.sectionTitle}>{lang === 'es' ? "Historial de Sesiones Recientes" : "Recent Workouts History"}</Text>
-      <View style={styles.historyList}>
-        {historyData.length === 0 ? (
-          <Text style={styles.emptyText}>{lang === 'es' ? "No has registrado entrenamientos aún." : "No workouts logged yet."}</Text>
-        ) : (
-          historyData.map((session, idx) => (
-            <TouchableOpacity 
+      {rutinas.length > 0 && (
+        <View style={styles.rutinas}>
+          <Text style={styles.rutinasTitulo}>{t("or_routine")}</Text>
+          {rutinas.slice(0, MAX_RUTINAS).map((rutina) => (
+            <TouchableOpacity
+              key={rutina.id}
               accessibilityRole="button"
-              key={idx} 
-              style={styles.historyItem} 
-              onPress={() => navigation.navigate("PROGRESS", { date: session.day })}
+              accessibilityLabel={t("start_routine", { name: rutina.nombre })}
+              style={styles.rutina}
+              onPress={() => onRegistrar({ categoria: null, rutina })}
             >
-              <View style={styles.historyIconBox}>
-                <AwesomeIcon name="calendar-check" size={20} color="#88adff" />
-              </View>
-              <View style={styles.historyInfo}>
-                <Text style={styles.historyActivity} numberOfLines={1} ellipsizeMode="tail">
-                  {session.activity}
-                </Text>
-                <Text style={styles.historyDayDetail}>{session.day}</Text>
-              </View>
-              <View style={styles.performanceBadge}>
-                <Text style={styles.performanceText}>{session.value} kg</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color="#aaabad" style={{ marginLeft: 8 }} />
+              <Ionicons name="play" size={18} color="#88adff" />
+              <Text style={styles.rutinaNombre} numberOfLines={1}>{rutina.nombre}</Text>
             </TouchableOpacity>
-          ))
-        )}
-      </View>
-
-      <Text style={styles.sectionTitle}>{t("quick_access", lang === 'es' ? "Accesos Rápidos Kinetic" : "Kinetic Quick Access")}</Text>
-      <View style={styles.quickAccessRow}>
-        <TouchableOpacity accessibilityRole="button" style={styles.quickBtn} onPress={() => navigation.navigate("LIBRARY")}>
-          <AwesomeIcon name="weight-lifter" size={24} color="#0c0e10" />
-          <Text style={styles.quickBtnText}>{t("btn_start", lang === 'es' ? "EMPEZAR" : "START").toUpperCase()}</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity accessibilityRole="button" style={styles.quickBtn} onPress={() => navigation.navigate("GYMS")}>
-          <AwesomeIcon name="map-marker" size={24} color="#0c0e10" />
-          <Text style={styles.quickBtnText}>{t("tab_gyms", lang === 'es' ? "GIMNASIOS" : "GYMS").toUpperCase()}</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity accessibilityRole="button" style={styles.quickBtn} onPress={() => navigation.navigate("ScreenCalculator")}> 
-          <AwesomeIcon name="calculator" size={24} color="#0c0e10" />
-          <Text style={styles.quickBtnText}>{t("btn_calc_pr", lang === 'es' ? "CALCULAR PR" : "CALC PR").toUpperCase()}</Text>
-        </TouchableOpacity>
-      </View>
-
-    </ScrollView>
+          ))}
+        </View>
+      )}
+    </View>
   );
 }
 
+function Semana({ registros, idioma }) {
+  const { t } = useTranslation();
+  const semana = useMemo(() => resumenSemana(registros), [registros]);
+  const dias = useMemo(() => diasDeLaSemana(registros), [registros]);
+  const mayor = Math.max(...dias.map((d) => d.kilos), 1);
+
+  // Se compara solo si hay con qué: sin semana anterior no se inventa un porcentaje
+  const nota = () => {
+    if (!semana.dias) return t("week_empty");
+    if (semana.cambio === null) return t("week_explain");
+    if (semana.cambio === 0) return t("week_same");
+    return t(semana.cambio > 0 ? "week_more" : "week_less", { percent: Math.abs(semana.cambio) });
+  };
+
+  return (
+    <>
+      <Text style={styles.seccion} accessibilityRole="header">{t("last_7_days")}</Text>
+      <View style={styles.tarjeta}>
+        <View style={styles.cifras}>
+          <Cifra valor={semana.dias} texto={t(semana.dias === 1 ? "stat_day" : "stat_days")} />
+          <Cifra valor={`${semana.volumen} kg`} texto={t("stat_lifted")} />
+          {semana.records > 0 && <Cifra logro valor={semana.records} texto={t(semana.records === 1 ? "stat_record" : "stat_records")} />}
+        </View>
+        <View style={styles.barras} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+          {dias.map((dia) => (
+            <View key={dia.fecha} style={styles.columna}>
+              <View style={styles.hueco}>
+                {dia.entrenado && <View style={[styles.barra, { height: `${Math.max((dia.kilos / mayor) * 100, 12)}%` }]} />}
+              </View>
+              <Text style={[styles.dia, dia.entrenado && styles.diaEntrenado]}>{dia[idioma].slice(0, 3)}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.nota}>{nota()}</Text>
+      </View>
+    </>
+  );
+}
+
+function Ultimos({ registros, idioma, onVerTodo }) {
+  const { t } = useTranslation();
+  const dias = useMemo(() => {
+    const porDia = new Map();
+    for (const r of registros) {
+      if (!r.fecha) continue;
+      const dia = porDia.get(r.fecha) ?? { fecha: r.fecha, kilos: 0, nombres: new Set() };
+      dia.kilos += volumenDe(r);
+      dia.nombres.add(nombreDeRegistro(r, idioma) || t("workout_generic"));
+      porDia.set(r.fecha, dia);
+    }
+    return [...porDia.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 3);
+  }, [registros, idioma, t]);
+
+  return (
+    <>
+      <Text style={styles.seccion} accessibilityRole="header">{t("latest_workouts")}</Text>
+      <View style={styles.tarjeta}>
+        {dias.map(({ fecha, kilos, nombres }, i) => (
+          <View key={fecha} style={[styles.fila, i > 0 && styles.separada]} accessible>
+            <View style={styles.crece}>
+              <Text style={styles.filaTitulo}>{fechaHumana(t, fecha, idioma)}</Text>
+              <Text style={styles.filaDetalle} numberOfLines={2}>{[...nombres].join(", ")}</Text>
+            </View>
+            {kilos > 0 && <Text style={styles.kilos}>{redondear(kilos)} kg</Text>}
+          </View>
+        ))}
+        <Enlace texto={t("see_all_progress")} onPress={onVerTodo} />
+      </View>
+    </>
+  );
+}
+
+const Cifra = ({ valor, texto, logro = false }) => (
+  <View style={styles.cifra} accessible>
+    <Text style={[styles.cifraValor, logro && styles.logro]} numberOfLines={1} adjustsFontSizeToFit>{valor}</Text>
+    <Text style={styles.cifraTexto}>{texto}</Text>
+  </View>
+);
+
+const Principal = ({ texto, onPress }) => (
+  <TouchableOpacity accessibilityRole="button" style={styles.principal} onPress={onPress}>
+    <Text style={styles.principalTexto}>{texto}</Text>
+  </TouchableOpacity>
+);
+
+const Enlace = ({ texto, onPress, centrado = false }) => (
+  <TouchableOpacity accessibilityRole="button" style={[styles.enlace, centrado && styles.enlaceCentrado]} onPress={onPress}>
+    <Text style={styles.enlaceTexto}>{texto}</Text>
+  </TouchableOpacity>
+);
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0c0e10", paddingHorizontal: 16 },
-  scrollContent: { paddingBottom: 130, paddingTop: 10 }, 
-  loadingContainer: { flex: 1, backgroundColor: "#0c0e10", justifyContent: "center", alignItems: "center" },
-  loadingText: { color: "#aaabad", marginTop: 12, fontFamily: "Manrope_500Medium" },
-  welcomeCard: { backgroundColor: "#171a1c", borderRadius: 20, padding: 22, alignItems: "center", marginTop: 25, marginBottom: 20, borderWidth: 1, borderColor: "#24282c" },
-  avatarWrapper: { position: "relative", marginBottom: 15 },
-  avatar: { width: 90, height: 90, borderRadius: 45, borderWidth: 2, borderColor: "#88adff" },
-  avatarPlaceholder: { width: 90, height: 90, borderRadius: 45, backgroundColor: "#0c0e10", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "#24282c" },
-  badgeContainer: { position: "absolute", bottom: -6, alignSelf: "center", backgroundColor: "#88adff", paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: "#171a1c" },
-  badgeText: { color: "#0c0e10", fontSize: 12, fontFamily: "Manrope_700Bold", letterSpacing: 0.5 },
-  welcomeTitle: { color: "#eeeef0", fontSize: 20, fontFamily: "Lexend_700Bold", textAlign: "center" },
-  welcomeSubtitle: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 6 },
-  sectionTitle: { color: "#ffffff", fontSize: 15, fontFamily: "Lexend_700Bold", marginBottom: 12, marginTop: 10, letterSpacing: 0.3 },
-  card: { backgroundColor: "#171a1c", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#24282c", marginBottom: 15 },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  statItem: { alignItems: "center", flex: 1 },
-  statDivider: { width: 1, height: 40, backgroundColor: "#24282c" },
-  statLabel: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 8, marginBottom: 4, textAlign: "center" },
-  statValue: { color: "#eeeef0", fontSize: 17, fontFamily: "Lexend_700Bold" },
-  weekNote: { color: "#eeeef0", fontSize: 14, fontFamily: "Manrope_500Medium", textAlign: "center", marginTop: 16 },
-  chartTitle: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginBottom: 15 },
-  chartContainer: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", height: 110, paddingHorizontal: 5 },
-  chartColumn: { alignItems: "center", flex: 1 },
-  barBackground: { width: 12, height: 85, backgroundColor: "#24282c", borderRadius: 6, justifyContent: "flex-end", overflow: "hidden" },
-  barFill: { width: "100%", borderRadius: 6 },
-  barActive: { backgroundColor: "#88adff" },
-  barInactive: { backgroundColor: "#46484a" },
-  chartDayText: { color: "#aaabad", fontSize: 12, marginTop: 8, fontFamily: "Manrope_500Medium" },
-  progressWidget: { backgroundColor: "#171a1c", borderRadius: 12, borderWidth: 1, borderColor: "#24282c", paddingHorizontal: 16, paddingVertical: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  progressWidgetText: { color: "#eeeef0", fontFamily: "Manrope_600SemiBold", fontSize: 13, marginLeft: 12 },
-  historyList: { marginBottom: 15 },
-  historyItem: { backgroundColor: "#171a1c", borderRadius: 12, padding: 12, flexDirection: "row", alignItems: "center", marginBottom: 10, borderWidth: 1, borderColor: "#24282c" },
-  historyIconBox: { backgroundColor: "#0c0e10", padding: 8, borderRadius: 8, marginRight: 12 },
-  historyInfo: { flex: 1, marginRight: 10 },
-  historyActivity: { color: "#fff", fontSize: 14, fontFamily: "Manrope_600SemiBold" },
-  historyDayDetail: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_400Regular" },
-  performanceBadge: { backgroundColor: "#1a2f2b", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  performanceText: { color: "#88ff88", fontSize: 13, fontFamily: "Lexend_700Bold" },
-  emptyText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", textAlign: "center", marginVertical: 15 },
-  quickAccessRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginBottom: 20 },
-  quickBtn: { flex: 1, backgroundColor: "#eeeef0", borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  quickBtnText: { color: "#0c0e10", fontSize: 13, fontFamily: "Lexend_700Bold", marginTop: 6 }
+  pantalla: { flex: 1, backgroundColor: "#0c0e10" },
+  contenido: { paddingHorizontal: 16, paddingTop: 52, paddingBottom: 130 },
+  cargando: { marginTop: 80 },
+  crece: { flex: 1 },
+  cabecera: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 18 },
+  saludo: { flex: 1, color: "#ffffff", fontFamily: "Lexend_800ExtraBold", fontSize: 26 },
+  foto: { width: 48, height: 48, borderRadius: 24 },
+  sinFoto: { backgroundColor: "#24282c", alignItems: "center", justifyContent: "center" },
+
+  tarjeta: { backgroundColor: "#171a1c", borderRadius: 16, borderWidth: 1, borderColor: "#24282c", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
+  texto: { color: "#eeeef0", fontFamily: "Manrope_500Medium", fontSize: 15, lineHeight: 22 },
+  seccion: { color: "#ffffff", fontFamily: "Lexend_700Bold", fontSize: 18, marginTop: 28, marginBottom: 10 },
+
+  hoy: { backgroundColor: "#171a1c", borderRadius: 20, borderWidth: 1, borderColor: "#24282c", padding: 20, paddingBottom: 14 },
+  hoyTitulo: { color: "#ffffff", fontFamily: "Lexend_800ExtraBold", fontSize: 28, lineHeight: 36 },
+  hoyMotivo: { color: "#aaabad", fontFamily: "Manrope_500Medium", fontSize: 16, lineHeight: 23, marginTop: 4 },
+  paso: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 14 },
+  pasoNumero: { width: 24, color: "#88adff", fontFamily: "Lexend_800ExtraBold", fontSize: 20, textAlign: "center" },
+  pasoTexto: { flex: 1, color: "#eeeef0", fontFamily: "Manrope_600SemiBold", fontSize: 16, lineHeight: 22 },
+  principal: { minHeight: 56, borderRadius: 14, backgroundColor: "#88adff", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 8, marginTop: 20, marginBottom: 6 },
+  principalTexto: { color: "#0c0e10", fontFamily: "Lexend_700Bold", fontSize: 17, textAlign: "center" },
+  enlace: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  enlaceCentrado: { alignSelf: "center" },
+  enlaceTexto: { color: "#88adff", fontFamily: "Manrope_700Bold", fontSize: 15 },
+  rutinas: { borderTopWidth: 1, borderTopColor: "#24282c", marginTop: 8, paddingTop: 12 },
+  rutinasTitulo: { color: "#aaabad", fontFamily: "Manrope_600SemiBold", fontSize: 14 },
+  rutina: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  rutinaNombre: { flex: 1, color: "#ffffff", fontFamily: "Manrope_700Bold", fontSize: 16 },
+
+  cifras: { flexDirection: "row", gap: 16 },
+  cifra: { flexShrink: 1, minWidth: 64 },
+  cifraValor: { color: "#ffffff", fontFamily: "Lexend_800ExtraBold", fontSize: 24 },
+  cifraTexto: { color: "#aaabad", fontFamily: "Manrope_600SemiBold", fontSize: 14 },
+  logro: { color: "#88ff88" },
+  barras: { flexDirection: "row", marginTop: 18 },
+  columna: { flex: 1, alignItems: "center" },
+  hueco: { width: 14, height: 72, borderRadius: 7, backgroundColor: "#24282c", justifyContent: "flex-end", overflow: "hidden" },
+  barra: { width: "100%", borderRadius: 7, backgroundColor: "#88adff" },
+  dia: { color: "#aaabad", fontFamily: "Manrope_500Medium", fontSize: 13, marginTop: 6 },
+  diaEntrenado: { color: "#ffffff", fontFamily: "Manrope_700Bold" },
+  nota: { color: "#eeeef0", fontFamily: "Manrope_500Medium", fontSize: 14, lineHeight: 20, marginTop: 14, marginBottom: 4 },
+
+  fila: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  separada: { borderTopWidth: 1, borderTopColor: "#24282c" },
+  filaTitulo: { color: "#ffffff", fontFamily: "Manrope_700Bold", fontSize: 16 },
+  filaDetalle: { color: "#aaabad", fontFamily: "Manrope_500Medium", fontSize: 14, lineHeight: 20, marginTop: 1 },
+  kilos: { color: "#eeeef0", fontFamily: "Lexend_700Bold", fontSize: 15 },
+  calculadora: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, marginTop: 24, paddingHorizontal: 16 },
 });

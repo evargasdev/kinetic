@@ -16,31 +16,17 @@ import { TextInput } from "react-native-paper";
 
 const TEXTOS_LOCALES = {
   es: {
-    tag: "HERRAMIENTAS DE RENDIMIENTO",
-    titulo_1: "POTENCIAL",
-    titulo_2: "MÁXIMO",
-    descripcion: "Calcula tu repetición máxima estimada utilizando la fórmula científica de Epley.",
-    info_titulo: "¿CÓMO FUNCIONA?",
-    info_descripcion: "La fórmula de Epley estima tu fuerza máxima teórica (1RM) sin necesidad de levantar un peso límite real. Es una metodología segura que escala matemáticamente esfuerzos submáximos, reduciendo drásticamente la tensión en las articulaciones y los tejidos conectivos para evitar lesiones.",
     peso_label: "PESO LEVANTADO",
     peso_placeholder: "0 kg",
     reps_label: "NÚMERO DE REPETICIONES",
     btn_calcular: "CALCULAR MÁXIMO",
-    resultado_label: "1 RM ESTIMADO",
     unidad: "KILOGRAMOS",
   },
   en: {
-    tag: "PERFORMANCE TOOLS",
-    titulo_1: "MAXIMUM",
-    titulo_2: "POTENTIAL",
-    descripcion: "Calculate your estimated 1-Rep Max using the Epley formula.",
-    info_titulo: "HOW IT WORKS",
-    info_descripcion: "The Epley formula estimates your maximum theoretical strength (1RM) without needing to lift an actual maximal weight. This is a safer methodology that mathematically scales submaximal efforts, drastically reducing stress on joints and connective tissues.",
     peso_label: "WEIGHT LIFTED",
     peso_placeholder: "0 kg",
     reps_label: "NUMBER OF REPS",
     btn_calcular: "CALCULATE MAX",
-    resultado_label: "ESTIMATED 1 RM",
     unidad: "KILOGRAMS",
   }
 };
@@ -96,18 +82,8 @@ export default function ScreenCalculator() {
             contentContainerStyle={styles.content} 
             showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.tag}>{txt.tag.toUpperCase()}</Text>
-            <Text style={styles.title}>
-              {txt.titulo_1.toUpperCase()}{"\n"}
-              <Text style={styles.highlight}>{txt.titulo_2.toUpperCase()}</Text>
-            </Text>
-
-            <Text style={styles.text}>{txt.descripcion}</Text>
-
-            <View style={styles.infoCard}>
-              <Text style={styles.infoTitle}>{txt.info_titulo}</Text>
-              <Text style={styles.infoText}>{txt.info_descripcion}</Text>
-            </View>
+            <Text style={styles.title} accessibilityRole="header">{i18n.t("calc_title")}</Text>
+            <Text style={styles.text}>{i18n.t("calc_explain")}</Text>
 
             {/* TARJETA DE FORMULARIO */}
             <View style={styles.card}>
@@ -150,7 +126,7 @@ export default function ScreenCalculator() {
 
             {/* PANEL DE RESULTADO */}
             <View style={styles.resultCard} accessible accessibilityLiveRegion="polite">
-              <Text style={styles.resultLabel}>{txt.resultado_label}</Text>
+              <Text style={styles.resultLabel}>{i18n.t("calc_result")}</Text>
               <Text style={styles.result}>{result}</Text>
               <Text style={styles.resultLabel}>{txt.unidad}</Text>
             </View>
@@ -197,20 +173,11 @@ const styles = StyleSheet.create({
   placeholderView: {
     width: 24,
   },
-  tag: {
-    color: "#88adff",
-    fontSize: 14,
-    letterSpacing: 2,
-    marginTop: 10,
-  },
   title: {
-    fontSize: 44,
+    fontSize: 26,
     color: "#fff",
     fontFamily: "Lexend_800ExtraBold",
-    lineHeight: 50,
-  },
-  highlight: {
-    color: "#719eff",
+    lineHeight: 34,
   },
   text: {
     color: "#aaabad",
@@ -218,27 +185,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     fontSize: 16,
     lineHeight: 22,
-    fontFamily: "Manrope_400Regular",
-  },
-  infoCard: {
-    backgroundColor: "#111416",
-    padding: 18,
-    borderRadius: 12,
-    marginVertical: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: "#88adff",
-  },
-  infoTitle: {
-    color: "#eeeef0",
-    fontSize: 14,
-    fontFamily: "Lexend_700Bold",
-    letterSpacing: 1,
-    marginBottom: 6,
-  },
-  infoText: {
-    color: "#9da0a3",
-    fontSize: 14,
-    lineHeight: 20,
     fontFamily: "Manrope_400Regular",
   },
   card: {

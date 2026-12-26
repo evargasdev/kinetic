@@ -1,3 +1,4 @@
+import { ultimosDias } from './fechas';
 import { historialDe } from './registros';
 
 const numero = (valor) => Number(valor) || 0;
@@ -36,4 +37,12 @@ export const fechaCorta = (fecha, idioma) => {
   const dia = new Date(`${fecha}T12:00:00`);
   const otroAno = dia.getFullYear() !== new Date().getFullYear();
   return dia.toLocaleDateString(idioma, { day: 'numeric', month: 'short', ...(otroAno && { year: 'numeric' }) });
+};
+
+// "Hoy", "Ayer", "Miércoles" si fue esta semana, o "28 sep"
+export const fechaHumana = (t, fecha, idioma, hoy = new Date()) => {
+  const i = ultimosDias(hoy).findIndex((d) => d.fecha === fecha);
+  if (i === 0) return t('today');
+  if (i === 1) return t('yesterday');
+  return i > 1 ? ultimosDias(hoy)[i][idioma] : fechaCorta(fecha, idioma);
 };

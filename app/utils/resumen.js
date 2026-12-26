@@ -1,5 +1,6 @@
-import { fechaLocalISO } from './fechas';
-import { claveDeRegistro, volumenDe, zonasDeRegistro } from './registros';
+import { CATEGORIAS } from './ejercicios';
+import { fechaLocalISO, ultimosDias } from './fechas';
+import { COLOR_ZONA, claveDeRegistro, volumenDe, zonasDeRegistro } from './registros';
 
 const DIA = 24 * 60 * 60 * 1000;
 // Las fechas AAAA-MM-DD se leen en UTC: restarlas da días exactos
@@ -64,4 +65,18 @@ export const sugerirZona = (registros, hoy = new Date()) => {
   }
   const zona = ZONAS.reduce((mejor, z) => ((ultima.get(z) ?? Infinity) > (ultima.get(mejor) ?? Infinity) ? z : mejor));
   return { tipo: 'zona', zona, dias: ultima.get(zona) ?? null };
+};
+
+// Los últimos 7 días, del más antiguo a hoy, con los kilos levantados en cada uno
+export const diasDeLaSemana = (registros, hoy = new Date()) => ultimosDias(hoy).reverse().map((dia) => {
+  const deEseDia = registros.filter((r) => r.fecha === dia.fecha);
+  return { ...dia, entrenado: deEseDia.length > 0, kilos: deEseDia.reduce((suma, r) => suma + volumenDe(r), 0) };
+});
+
+// La sugerencia en palabras, igual en Inicio y en Progreso
+export const textoSugerencia = (t, idioma, { tipo, zona, dias }) => {
+  if (tipo === 'inicio') return { titulo: t('suggest_start'), motivo: t('suggest_start_why'), icono: 'dumbbell', color: '#88adff' };
+  if (tipo === 'descanso') return { titulo: t('suggest_rest'), motivo: t('suggest_rest_why', { days: dias }), icono: 'yoga', color: COLOR_ZONA.cardio };
+  const cuando = { null: 'suggest_never', 0: 'suggest_today', 1: 'suggest_yesterday' }[dias] ?? 'suggest_days_ago';
+  return { titulo: CATEGORIAS[zona][idioma], motivo: t(cuando, { days: dias }), icono: 'dumbbell', color: COLOR_ZONA[zona] };
 };

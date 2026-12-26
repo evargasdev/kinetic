@@ -82,6 +82,7 @@ export default function RegisterScreen({ navigation }) {
                 >
                     <View style={styles.innerContainer}>
                         <Text style={styles.title}>K I N E T I C</Text>
+                        <Text style={styles.lema}>{t("tagline")}</Text>
 
                         {/* INPUT CARD */}
                         <View style={styles.card}>
@@ -162,9 +163,10 @@ const styles = StyleSheet.create({
         color: "#fff",
         fontSize: 32,
         textAlign: "center",
-        marginBottom: 20,
+        marginBottom: 8,
         fontFamily: "Lexend_800ExtraBold",
     },
+    lema: { color: "#eeeef0", fontSize: 16, lineHeight: 23, textAlign: "center", fontFamily: "Manrope_500Medium" },
     card: {
         backgroundColor: "#171a1c",
         padding: 30,

@@ -8,8 +8,9 @@ import i18n from "../../i18n";
 import { supabase } from "../../subapaseClient";
 import { CATEGORIAS } from "../../utils/ejercicios";
 import { errorApp, mensajeDeError } from "../../utils/errores";
-import { COLOR_ZONA, claveDeRegistro, nombreDeRegistro, zonasDeRegistro } from "../../utils/registros";
-import { sugerirZona } from "../../utils/resumen";
+import { claveDeRegistro, nombreDeRegistro, zonasDeRegistro } from "../../utils/registros";
+import { fechaCorta } from "../../utils/progreso";
+import { sugerirZona, textoSugerencia } from "../../utils/resumen";
 import { cargarRutinas, ejerciciosDeSesion } from "../../utils/rutinas";
 import ModalEditarRegistro from "./ModalEditarRegistro";
 import ProgresoEjercicio from "./ProgresoEjercicio";
@@ -51,19 +52,7 @@ export default function ScreenHistory() {
 
   // --- SUGERENCIA SEGÚN LO QUE HAS ENTRENADO ---
   const sugerencia = sugerirZona(historySessions);
-  const textosSugerencia = {
-    inicio: () => ({ titulo: t("suggest_start"), motivo: t("suggest_start_why"), icono: "dumbbell", color: "#88adff" }),
-    descanso: () => ({ titulo: t("suggest_rest"), motivo: t("suggest_rest_why", { days: sugerencia.dias }), icono: "yoga", color: COLOR_ZONA.cardio }),
-    zona: () => ({
-      titulo: CATEGORIAS[sugerencia.zona][lang],
-      motivo: sugerencia.dias === null ? t("suggest_never")
-        : sugerencia.dias === 0 ? t("suggest_today")
-          : sugerencia.dias === 1 ? t("suggest_yesterday") : t("suggest_days_ago", { days: sugerencia.dias }),
-      icono: "dumbbell",
-      color: COLOR_ZONA[sugerencia.zona],
-    }),
-  };
-  const sugerenciaHoy = textosSugerencia[sugerencia.tipo]();
+  const sugerenciaHoy = textoSugerencia(t, lang, sugerencia);
 
   const nombreEnMayusculas = (registro) => nombreDeRegistro(registro, lang).toUpperCase();
 
@@ -274,7 +263,7 @@ export default function ScreenHistory() {
 
         <View style={styles.statsGrid}>
           <View style={styles.statCard}>
-            <Text style={styles.statLabel}>{lang === 'es' ? "DÍAS ENTRENADOS" : "TRAINING DAYS"}</Text>
+            <Text style={styles.statLabel}>{t("total_days")}</Text>
             {/* 🛠️ Muestra el número real directo de Supabase */}
             <Text style={styles.statValue}>{totalSesiones}</Text> 
           </View>
@@ -284,7 +273,7 @@ export default function ScreenHistory() {
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>{lang === 'es' ? "TENDENCIA DE VOLUMEN DIARIO" : "DAILY VOLUME TREND"}</Text>
+        <Text style={styles.sectionTitle}>{t("weight_per_day")}</Text>
         <View style={styles.proChartCard}>
           {datosGrafica.length === 0 ? (
             <View style={styles.emptyChartState}>
@@ -298,9 +287,9 @@ export default function ScreenHistory() {
             )}
             <View style={styles.chartInnerContainer}>
               <View style={styles.yAxis}>
-                <Text style={styles.yAxisText}>{(maxVolumen / 1000).toFixed(1)}k</Text>
-                <Text style={styles.yAxisText}>{((maxVolumen / 2) / 1000).toFixed(1)}k</Text>
-                <Text style={styles.yAxisText}>0k</Text>
+                <Text style={styles.yAxisText}>{Math.round(maxVolumen)}</Text>
+                <Text style={styles.yAxisText}>{Math.round(maxVolumen / 2)}</Text>
+                <Text style={styles.yAxisText}>0</Text>
               </View>
               
               <View style={styles.barsArea}>
@@ -324,7 +313,7 @@ export default function ScreenHistory() {
                     return (
                       <View key={i} style={styles.chartPointContainer}>
                         <Text style={[styles.volumenTextTop, esMaximo && { color: "#88adff" }]}>
-                          {(dia.volumenDia / 1000).toFixed(1)}k
+                          {Math.round(dia.volumenDia)}
                         </Text>
                         <View style={[styles.chartBarPro, { height: barHeight }, esMaximo && styles.chartBarMax]} />
                         <Text style={[styles.chartDate, esMaximo && { color: "#fff" }]} numberOfLines={1}>
@@ -353,7 +342,7 @@ export default function ScreenHistory() {
                   <View style={{flexDirection: 'column'}}>
                     <View style={{flexDirection: 'row', alignItems: 'center'}}>
                       <AwesomeIcon name="calendar-month" size={16} color="#88adff" />
-                      <Text style={styles.sesionDateText}>{dayName} • {diaInfo.dateStr}</Text>
+                      <Text style={styles.sesionDateText}>{diaInfo.dateStr === "0000-00-00" ? dayName : `${dayName}, ${fechaCorta(diaInfo.dateStr, lang)}`}</Text>
                     </View>
                     <Text style={styles.sesionMusclesText}>{musclesStr}</Text>
                   </View>
@@ -375,7 +364,7 @@ export default function ScreenHistory() {
                       <Text style={styles.verProgreso}>{t("see_progress")}</Text>
                     </TouchableOpacity>
                     <View style={styles.ptsBadge}>
-                      <Text style={styles.ptsText}>1RM: {item.pr_calculado_1rm || 0}</Text>
+                      <Text style={styles.ptsText}>{t("max_short", { weight: item.pr_calculado_1rm || 0 })}</Text>
                     </View>
                     <TouchableOpacity
                       style={styles.rowAction}

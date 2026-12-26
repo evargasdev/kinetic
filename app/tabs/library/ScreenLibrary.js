@@ -62,11 +62,8 @@ export default function ScreenLibrary() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={styles.content}>
-            <Text style={styles.tag}>{idioma === 'es' ? "BASE DE CONOCIMIENTO" : "KNOWLEDGE BASE"}</Text>
-            <Text style={styles.title}>
-              {idioma === 'es' ? "EXPLORAR" : "EXPLORE"}{"\n"}
-              <Text style={styles.highlight}>{idioma === 'es' ? "PRECISIÓN" : "PRECISION"}</Text>
-            </Text>
+            <Text style={styles.title} accessibilityRole="header">{t("library_title")}</Text>
+            <Text style={styles.subtitle}>{t("library_subtitle")}</Text>
 
             <Searchbar
               accessibilityLabel={t("search_exercises")}
@@ -118,9 +115,8 @@ const styles = StyleSheet.create({
   footerText: { color: "#aaabad", fontFamily: "Manrope_400Regular", fontSize: 14, textAlign: "center" },
   header: { marginTop: 40, marginBottom: 10, padding: 16, backgroundColor: "#111416", alignItems: "center", position: 'relative' },
   headerTitle: { fontFamily: "Lexend_800ExtraBold", fontSize: 18, color: "#eeeef0" },
-  tag: { color: "#88adff", fontSize: 14, letterSpacing: 2, fontFamily: "Manrope_600SemiBold" },
-  title: { fontSize: 48, color: "#fff", fontFamily: "Lexend_800ExtraBold" },
-  highlight: { color: "#719eff" },
+  title: { color: "#fff", fontSize: 26, fontFamily: "Lexend_800ExtraBold" },
+  subtitle: { color: "#aaabad", fontSize: 15, lineHeight: 22, fontFamily: "Manrope_500Medium", marginTop: 4, marginBottom: 16 },
   search: { backgroundColor: "#232629", borderRadius: 12, marginTop: 20, marginBottom: 16 },
   
   results: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },

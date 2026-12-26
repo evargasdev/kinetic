@@ -10,25 +10,19 @@ const slides = [
     id: '1',
     icon: 'dumbbell',
     titleKey: 'onboarding_1_title',
-    defaultTitle: 'BOOST YOUR TRAINING',
     descKey: 'onboarding_1_desc',
-    defaultDesc: 'Discover routines, track your progress, and reach your fitness goals with Kinetic’s exercise library.',
   },
   {
     id: '2',
-    icon: 'chart-timeline-variant',
+    icon: 'chart-line',
     titleKey: 'onboarding_2_title',
-    defaultTitle: 'MEASURE YOUR PROGRESS',
     descKey: 'onboarding_2_desc',
-    defaultDesc: 'See your weekly progress, calculate your PR, and keep a detailed record of your training volume.',
   },
   {
     id: '3',
     icon: 'map-marker-radius',
     titleKey: 'onboarding_3_title',
-    defaultTitle: 'FIND YOUR SPACE',
     descKey: 'onboarding_3_desc',
-    defaultDesc: 'Find the best nearby gyms and sports centers with our interactive map.',
   }
 ];
 
@@ -62,8 +56,8 @@ export default function ScreenOnboarding({ onFinish, storageKey = '@viewedOnboar
       </View>
       
       <View style={styles.textContainer}>
-        <Text style={styles.title}>{t(currentSlide.titleKey, currentSlide.defaultTitle)}</Text>
-        <Text style={styles.description}>{t(currentSlide.descKey, currentSlide.defaultDesc)}</Text>
+        <Text style={styles.title}>{t(currentSlide.titleKey)}</Text>
+        <Text style={styles.description}>{t(currentSlide.descKey)}</Text>
       </View>
 
       <View style={styles.footer}>
@@ -75,7 +69,7 @@ export default function ScreenOnboarding({ onFinish, storageKey = '@viewedOnboar
         </View>
 
         <View style={styles.buttonRow}>
-          <TouchableOpacity accessibilityRole="button" onPress={completeOnboarding}>
+          <TouchableOpacity accessibilityRole="button" style={styles.skipButton} onPress={completeOnboarding}>
             <Text style={styles.skipText}>{t('skip', 'Skip')}</Text>
           </TouchableOpacity>
           
@@ -95,14 +89,15 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#0c0e10', alignItems: 'center', justifyContent: 'center' },
   iconContainer: { flex: 2, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 40 },
   textContainer: { flex: 2, alignItems: 'center', paddingHorizontal: 30 },
-  title: { color: '#fff', fontSize: 22, fontFamily: 'Lexend_800ExtraBold', textAlign: 'center', marginBottom: 15, letterSpacing: 1 },
-  description: { color: '#aaabad', fontSize: 14, fontFamily: 'Manrope_500Medium', textAlign: 'center', lineHeight: 22 },
+  title: { color: '#fff', fontSize: 26, fontFamily: 'Lexend_800ExtraBold', textAlign: 'center', marginBottom: 15 },
+  description: { color: '#eeeef0', fontSize: 17, fontFamily: 'Manrope_500Medium', textAlign: 'center', lineHeight: 26 },
   footer: { flex: 1, width: '100%', paddingHorizontal: 30, justifyContent: 'space-between', paddingBottom: 40 },
   indicatorContainer: { flexDirection: 'row', justifyContent: 'center', marginBottom: 30 },
   indicator: { height: 6, width: 6, backgroundColor: '#24282c', borderRadius: 3, marginHorizontal: 4 },
   activeIndicator: { width: 20, backgroundColor: '#88adff' },
   buttonRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  skipButton: { minHeight: 48, minWidth: 64, justifyContent: 'center' },
   skipText: { color: '#aaabad', fontFamily: 'Manrope_600SemiBold', fontSize: 14 },
-  nextButton: { flexDirection: 'row', backgroundColor: '#88adff', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 12, alignItems: 'center', gap: 8 },
+  nextButton: { flexDirection: 'row', backgroundColor: '#88adff', minHeight: 48, paddingHorizontal: 20, borderRadius: 12, alignItems: 'center', gap: 8 },
   nextButtonText: { color: '#0c0e10', fontFamily: 'Lexend_700Bold', fontSize: 14 }
 });

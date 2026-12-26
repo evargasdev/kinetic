@@ -74,6 +74,7 @@ export default function LoginScreen({ navigation }) {
                 >
                     <View style={styles.innerContainer}>
                         <Text style={styles.title}>K I N E T I C</Text>
+                        <Text style={styles.lema}>{t("tagline")}</Text>
 
                         <View style={styles.card}>
                             <View style={styles.inputBlock}>
@@ -145,7 +146,8 @@ const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: "#0c0e10" },
     scrollContainer: { flexGrow: 1, justifyContent: "center" },
     innerContainer: { padding: 20 },
-    title: { color: "#fff", fontSize: 32, textAlign: "center", marginBottom: 20, fontFamily: "Lexend_800ExtraBold" },
+    title: { color: "#fff", fontSize: 32, textAlign: "center", marginBottom: 8, fontFamily: "Lexend_800ExtraBold" },
+    lema: { color: "#eeeef0", fontSize: 16, lineHeight: 23, textAlign: "center", fontFamily: "Manrope_500Medium" },
     card: { backgroundColor: "#171a1c", padding: 30, borderRadius: 12, marginTop: 20 },
     inputBlock: { marginBottom: 16 },
     label: { color: "#aaabad", fontSize: 13, letterSpacing: 2, fontFamily: "Manrope_700Bold", marginBottom: 8 },
