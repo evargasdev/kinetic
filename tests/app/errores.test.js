@@ -9,9 +9,6 @@ import { supabase } from '../../app/subapaseClient';
 import Login from '../../app/tabs/account/ScreenLogin';
 import { errorApp, mensajeDeError } from '../../app/utils/errores';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
-
 let consola;
 beforeEach(() => { consola = jest.spyOn(console, 'error').mockImplementation(() => {}); });
 afterEach(async () => { jest.restoreAllMocks(); await i18n.changeLanguage('es'); });

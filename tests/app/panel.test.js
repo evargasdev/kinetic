@@ -8,9 +8,6 @@ import { supabase } from '../../app/subapaseClient';
 import Admin from '../../app/tabs/admin/ScreenAdmin';
 import { contarUsuarios, filtrarUsuarios } from '../../app/utils/admin';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
-
 const USUARIOS = [
   { id: '1', userId: 'yo', nombre: 'Diego', email: 'd@k.c', role: 'admin', active: true },
   { id: '2', userId: 'u2', nombre: 'José Ruiz', email: 'jose@k.c', role: 'user', active: true },

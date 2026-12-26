@@ -11,9 +11,6 @@ import { claveDeRegistro } from '../../app/utils/registros';
 import { avanceDeRutina, ejerciciosDeSesion } from '../../app/utils/rutinas';
 import catalogo from '../../assets/data/ejercicios.json';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
-
 const PRESS = catalogo.find((e) => e.en.toLowerCase() === 'barbell bench press');
 const REMO = catalogo.find((e) => e.categoria === 'back');
 const item = (e) => ({ ejercicio_api_id: e.id, nombre_ejercicio: e.en });

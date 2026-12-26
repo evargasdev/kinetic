@@ -19,8 +19,6 @@ import Home from '../../app/tabs/home/ScreenHome';
 import Onboarding from '../../app/tabs/home/ScreenOnboarding';
 import Library from '../../app/tabs/library/ScreenLibrary';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null, MaterialIcons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn() }),

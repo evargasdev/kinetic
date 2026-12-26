@@ -10,9 +10,6 @@ import { ultimosDias } from '../../app/utils/fechas';
 import { claveDeRegistro, ejerciciosRecientes, nombreDeRegistro, valorar, zonasDeRegistro } from '../../app/utils/registros';
 import catalogo from '../../assets/data/ejercicios.json';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
-
 const PRESS = catalogo.find((e) => e.en.toLowerCase() === 'barbell bench press');
 const [HOY, AYER] = ultimosDias().map((d) => d.fecha);
 const anterior = { id: 'r1', ejercicio_api_id: PRESS.id, nombre_ejercicio: PRESS.en, fecha: '2025-01-05', series: 3, repeticiones: 10, peso_kg: 60, pr_calculado_1rm: 80 };

@@ -11,9 +11,6 @@ import { fechaHumana } from '../../app/utils/progreso';
 import { diasDeLaSemana } from '../../app/utils/resumen';
 import catalogo from '../../assets/data/ejercicios.json';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
-
 const PRESS = catalogo.find((e) => e.en.toLowerCase() === 'barbell bench press');
 const hace = (dias) => { const d = new Date(); return fechaLocalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() - dias, 12)); };
 const reg = (id, dias) => ({

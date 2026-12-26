@@ -12,8 +12,6 @@ import catalogo from '../../assets/data/ejercicios.json';
 
 const mockNavegar = jest.fn();
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavegar }) }));
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
-jest.mock('@react-native-vector-icons/material-design-icons', () => ({ __esModule: true, default: () => null }));
 
 beforeEach(async () => { global.fetch = jest.fn(); await i18n.changeLanguage('es'); });
 

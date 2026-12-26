@@ -30,13 +30,15 @@ async function registerForPushNotificationsAsync(userId) {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'default',
+        // eslint-disable-next-line import/namespace -- existe, pero la regla no lo encuentra en SDK 58
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 250, 250, 250],
         lightColor: '#88adff',
       });
     }
 
-    if (!Device.isDevice) return;
+    // Expo Go ya no admite notificaciones push: solo la app instalada
+    if (!Device.isDevice || Constants.executionEnvironment === 'storeClient') return;
 
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
