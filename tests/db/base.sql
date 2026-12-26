@@ -20,7 +20,23 @@ INSERT INTO cron.job VALUES (1, 'recordatorio-kinetic-diario'), (2, 'notificacio
 -- Sustituto mínimo de Supabase Storage
 CREATE SCHEMA storage;
 CREATE TABLE storage.buckets (id text PRIMARY KEY, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-INSERT INTO storage.buckets VALUES ('avatars', true, NULL, NULL);
+INSERT INTO storage.buckets VALUES ('avatars', true, NULL, NULL), ('otro', false, NULL, NULL);
+CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text REFERENCES storage.buckets(id), name text);
+CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS
+$$ SELECT (string_to_array(name, '/'))[1:cardinality(string_to_array(name, '/')) - 1] $$;
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA storage TO anon, authenticated, service_role;
+GRANT ALL ON storage.objects TO anon, authenticated, service_role;
+CREATE POLICY "Give users access to own folder 1oj01fe_0" ON storage.objects FOR INSERT
+    WITH CHECK (bucket_id = 'avatars' AND (SELECT auth.uid()::text) = (storage.foldername(name))[1]);
+CREATE POLICY "Give users access to own folder 1oj01fe_1" ON storage.objects FOR UPDATE
+    USING (bucket_id = 'avatars' AND (SELECT auth.uid()::text) = (storage.foldername(name))[1]);
+CREATE POLICY "Give users access to own folder 1oj01fe_2" ON storage.objects FOR SELECT
+    USING (bucket_id = 'avatars' AND (SELECT auth.uid()::text) = (storage.foldername(name))[1]);
+CREATE POLICY "Give users access to own folder 1oj01fe_3" ON storage.objects FOR DELETE
+    USING (bucket_id = 'avatars' AND (SELECT auth.uid()::text) = (storage.foldername(name))[1]);
+-- Solo para pruebas: un permiso en otro bucket, para ver que la regla de avatares no lo toca
+CREATE POLICY "Prueba: otro bucket" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'otro');
 
 CREATE TABLE public.usuarios (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

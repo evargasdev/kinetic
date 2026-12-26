@@ -22,7 +22,7 @@ before(async () => {
 after(() => db.close());
 
 beforeEach(() => db.exec(`
-  TRUNCATE public.registro_progreso, public.usuarios, auth.users;
+  TRUNCATE public.registro_progreso, public.usuarios, auth.users, storage.objects;
   INSERT INTO auth.users VALUES ('${ANA}'), ('${BETO}');
   INSERT INTO public.usuarios (usuario_id, nombre) VALUES ('${ANA}', 'Ana'), ('${BETO}', 'Beto');
   INSERT INTO public.registro_progreso (usuario_id, nombre_ejercicio, peso_kg, repeticiones, series)
@@ -92,6 +92,29 @@ test('una cuenta suspendida solo puede leer su perfil', async () => {
   assert.equal((await ana('SELECT id FROM public.registro_progreso')).length, 0);
   assert.equal((await ana('DELETE FROM public.registro_progreso RETURNING id')).length, 0);
   await assert.rejects(ana(`INSERT INTO public.registro_progreso (usuario_id, peso_kg, repeticiones) VALUES ('${ANA}', 1, 1)`), SIN_PERMISO);
+});
+
+const subir = (carpeta, bucket = 'avatars') => `INSERT INTO storage.objects (bucket_id, name) VALUES ('${bucket}', '${carpeta}/foto.jpg')`;
+
+test('una cuenta activa gestiona los avatares de su carpeta, y solo esos', async () => {
+  await ana(subir(ANA));
+  await assert.rejects(ana(subir(BETO)), SIN_PERMISO);
+  await assert.rejects(como('anon', null, subir(ANA)), SIN_PERMISO);
+  assert.equal((await ana('SELECT id FROM storage.objects')).length, 1);
+  assert.equal((await ana(`UPDATE storage.objects SET name = '${ANA}/b.jpg' RETURNING id`)).length, 1);
+  assert.equal((await ana('DELETE FROM storage.objects RETURNING id')).length, 1);
+});
+
+test('una cuenta suspendida no puede tocar los avatares', async () => {
+  await ana(subir(ANA));
+  await suspenderAna();
+  await assert.rejects(ana(subir(ANA)), SIN_PERMISO);
+  assert.equal((await ana(`UPDATE storage.objects SET name = '${ANA}/b.jpg' RETURNING id`)).length, 0);
+  assert.equal((await ana('DELETE FROM storage.objects RETURNING id')).length, 0);
+  await ana(subir(ANA, 'otro'));
+  // El resto de cuentas y el panel siguen igual
+  await como('authenticated', BETO, subir(BETO));
+  assert.equal((await como('service_role', null, "DELETE FROM storage.objects WHERE bucket_id = 'avatars' RETURNING id")).length, 2);
 });
 
 test('queda un solo recordatorio diario activo', async () => {
