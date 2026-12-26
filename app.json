@@ -3,21 +3,26 @@
     "name": "Kinetic",
     "slug": "kinetic-app",
     "scheme": "kinetic",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
-    "icon": "./assets/kinetic.jpg",
+    "icon": "./assets/icono.png",
     "splash": {
-      "image": "./assets/kinetic.jpg",
+      "image": "./assets/icono-adaptable.png",
       "resizeMode": "contain",
       "backgroundColor": "#0c0e10"
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/kinetic.jpg",
+        "foregroundImage": "./assets/icono-adaptable.png",
         "backgroundColor": "#0c0e10"
       },
       "package": "com.kinetic",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "extra": {
       "eas": {
