@@ -142,7 +142,7 @@ export default function ScreenResetPassword() {
                 style={styles.input}
                 mode="flat"
                 placeholder={t('reset_password_new', 'Nueva contraseña')}
-                placeholderTextColor="#6e7277"
+                placeholderTextColor="#aaabad"
                 textColor="#fff"
                 activeUnderlineColor="#88adff"
                 underlineColor="#2d3135"
@@ -156,7 +156,7 @@ export default function ScreenResetPassword() {
                 style={styles.input}
                 mode="flat"
                 placeholder={t('reset_password_confirm', 'Confirmar contraseña')}
-                placeholderTextColor="#6e7277"
+                placeholderTextColor="#aaabad"
                 textColor="#fff"
                 activeUnderlineColor="#88adff"
                 underlineColor="#2d3135"

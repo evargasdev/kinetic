@@ -143,7 +143,7 @@ export default function ScreenEditProfile() {
           style={styles.input}
           value={nombre}
           onChangeText={setNombre}
-          placeholderTextColor="#46484a"
+          placeholderTextColor="#aaabad"
         />
 
         <Text style={styles.inputLabel}>{t("edit_age")}</Text>
@@ -153,7 +153,7 @@ export default function ScreenEditProfile() {
           value={edad}
           onChangeText={setEdad}
           keyboardType="numeric"
-          placeholderTextColor="#46484a"
+          placeholderTextColor="#aaabad"
         />
 
         <View style={styles.row}>
@@ -165,7 +165,7 @@ export default function ScreenEditProfile() {
               value={peso}
               onChangeText={setPeso}
               keyboardType="numeric"
-              placeholderTextColor="#46484a"
+              placeholderTextColor="#aaabad"
             />
           </View>
           <View style={{ flex: 1, marginLeft: 16 }}>
@@ -176,7 +176,7 @@ export default function ScreenEditProfile() {
               value={altura}
               onChangeText={setAltura}
               keyboardType="numeric"
-              placeholderTextColor="#46484a"
+              placeholderTextColor="#aaabad"
             />
           </View>
         </View>
@@ -264,14 +264,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#0c0e10", paddingHorizontal: 16, paddingTop: 10 },
   scrollView: { backgroundColor: "#0c0e10" },
   scrollContent: { paddingBottom: 60, backgroundColor: "#0c0e10" },
-  sectionLabel: { fontFamily: "Manrope_500Medium", fontSize: 12, color: "#88adff", letterSpacing: 1, marginBottom: 15 },
+  sectionLabel: { fontFamily: "Manrope_500Medium", fontSize: 13, color: "#88adff", letterSpacing: 1, marginBottom: 15 },
   inputLabel: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#aaabad", marginBottom: 8, marginTop: 10 },
   input: { backgroundColor: "#171a1c", borderRadius: 10, color: "#fff", paddingHorizontal: 16, paddingVertical: 12, fontSize: 14, fontFamily: "Lexend_700Bold", borderWidth: 1, borderColor: "#24282c", marginBottom: 12 },
   row: { flexDirection: "row", justifyContent: "space-between" },
   pillRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 15, marginTop: 4 },
   pill: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "#171a1c", borderWidth: 1, borderColor: "#24282c", alignItems: "center", flex: 1, marginHorizontal: 2 },
   pillActive: { backgroundColor: "#88adff", borderColor: "#88adff" },
-  pillText: { color: "#aaabad", fontSize: 12, fontFamily: "Manrope_700Bold" },
+  pillText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_700Bold" },
   textBlack: { color: "#0c0e10" },
   textBlue: { color: "#88adff" },
   

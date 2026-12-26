@@ -133,5 +133,5 @@ const styles = StyleSheet.create({
   cardContent: { padding: 12 },
   cardTitle: { color: "#fff", fontSize: 16, fontFamily: "Lexend_700Bold" },
   badge: { position: "absolute", top: 10, left: 10, backgroundColor: "#88adff", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { fontSize: 10, color: "#002052", fontWeight: "bold" },
+  badgeText: { fontSize: 12, color: "#002052", fontWeight: "bold" },
 });

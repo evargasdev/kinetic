@@ -201,7 +201,7 @@ export default function ProfileScreen() {
               <Image source={{ uri: avatarUrl }} style={styles.avatar} />
             ) : (
               <View style={styles.avatarPlaceholderCircle}>
-                <Ionicons name="person" size={60} color="#747578" />
+                <Ionicons name="person" size={60} color="#aaabad" />
               </View>
             )}
 
@@ -274,7 +274,7 @@ export default function ProfileScreen() {
                 <Text style={styles.rowSubtitle}>{t("current_language", "Current app language")}</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#747578" />
+            <Ionicons name="chevron-forward" size={18} color="#aaabad" />
           </TouchableOpacity>
 
           <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={() => navigation.navigate("Editar Perfil")}>
@@ -285,7 +285,7 @@ export default function ProfileScreen() {
                 <Text style={styles.rowSubtitle}>{t("modify_info", "Modify your information")}</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#747578" />
+            <Ionicons name="chevron-forward" size={18} color="#aaabad" />
           </TouchableOpacity>
 
           <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={() => setModalVisible(true)}>
@@ -296,7 +296,7 @@ export default function ProfileScreen() {
                 <Text style={styles.rowSubtitle}>{t("change_password", "Change password")}</Text>
               </View>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#747578" />
+            <Ionicons name="chevron-forward" size={18} color="#aaabad" />
           </TouchableOpacity>
 
         </View>
@@ -318,7 +318,7 @@ export default function ProfileScreen() {
               style={styles.modalInput}
               secureTextEntry
               placeholder="******"
-              placeholderTextColor="#747578"
+              placeholderTextColor="#aaabad"
               value={newPassword}
               onChangeText={setNewPassword}
               autoCapitalize="none"
@@ -356,32 +356,32 @@ const styles = StyleSheet.create({
   loaderOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(12,14,16,0.6)", borderRadius: 65, justifyContent: "center", alignItems: "center" },
   editIconContainer: { position: "absolute", bottom: 5, right: 5, backgroundColor: "#88adff", padding: 6, borderRadius: 15, borderWidth: 2, borderColor: "#0c0e10" },
   rankBadge: { position: "absolute", bottom: -12, alignSelf: "center", backgroundColor: "#88adff", paddingHorizontal: 12, paddingVertical: 3, borderRadius: 10, borderWidth: 2, borderColor: "#0c0e10", zIndex: 10 },
-  rankText: { color: "#002052", fontFamily: "Lexend_700Bold", fontSize: 10, letterSpacing: 0.5 },
-  label: { fontFamily: "Manrope_600SemiBold", fontSize: 11, color: "#88adff", textAlign: "center", letterSpacing: 1, marginTop: 18 },
+  rankText: { color: "#002052", fontFamily: "Lexend_700Bold", fontSize: 12, letterSpacing: 0.5 },
+  label: { fontFamily: "Manrope_600SemiBold", fontSize: 13, color: "#88adff", textAlign: "center", letterSpacing: 1, marginTop: 18 },
   name: { fontFamily: "Lexend_800ExtraBold", fontSize: 24, color: "#fff", textAlign: "center", textTransform: "uppercase", marginTop: 2, marginBottom: 20 },
   gridContainer: { width: "100%", gap: 12, marginVertical: 10 },
   gridRow: { flexDirection: "row", justifyContent: "space-between", width: "100%" },
   gridItem: { backgroundColor: "#171a1c", width: (Dimensions.get("window").width - 44) / 2, paddingVertical: 14, paddingHorizontal: 12, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#24282c" },
   statValue: { fontFamily: "Lexend_700Bold", fontSize: 18, color: "#a1faff", textAlign: "center", marginBottom: 2 },
   objectiveText: { color: "#a1faff", fontSize: 15 },
-  statLabel: { fontFamily: "Manrope_500Medium", fontSize: 11, color: "#747578", textTransform: "uppercase", letterSpacing: 0.5 },
+  statLabel: { fontFamily: "Manrope_500Medium", fontSize: 13, color: "#aaabad", textTransform: "uppercase", letterSpacing: 0.5 },
   card: { backgroundColor: "#171a1c", borderRadius: 14, padding: 16, marginTop: 10, borderWidth: 1, borderColor: "#24282c" },
   cardTitle: { fontFamily: "Lexend_700Bold", fontSize: 14, color: "#eeeef0", marginBottom: 5 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginVertical: 10 },
   rowLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
   rowTitle: { fontFamily: "Manrope_600SemiBold", fontSize: 13, color: "#eeeef0" },
-  rowSubtitle: { fontFamily: "Manrope_400Regular", fontSize: 11, color: "#747578" },
+  rowSubtitle: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#aaabad" },
   logoutBtn: { marginTop: 20, flexDirection: "row", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "rgba(255, 113, 108, 0.3)", backgroundColor: "rgba(255, 113, 108, 0.05)", padding: 14, borderRadius: 12, gap: 8 },
   logoutText: { fontFamily: "Manrope_700Bold", color: "#ff716c", fontSize: 13 },
   
   modalOverlay: { flex: 1, backgroundColor: "rgba(12,14,16,0.8)", justifyContent: "center", alignItems: "center" },
   modalContainer: { width: "85%", backgroundColor: "#171a1c", borderRadius: 14, padding: 22, borderWidth: 1, borderColor: "#24282c" },
   modalTitle: { fontFamily: "Lexend_700Bold", fontSize: 17, color: "#eeeef0", marginBottom: 8 },
-  modalSubtitle: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#747578", marginBottom: 15 },
+  modalSubtitle: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#aaabad", marginBottom: 15 },
   modalInput: { backgroundColor: "#0c0e10", color: "#eeeef0", borderRadius: 8, padding: 12, borderWidth: 1, borderColor: "#24282c", fontFamily: "Manrope_500Medium", marginBottom: 20 },
   modalButtons: { flexDirection: "row", justifyContent: "flex-end", gap: 12 },
   modalBtnCancel: { paddingVertical: 10, paddingHorizontal: 15, borderRadius: 8, justifyContent: "center" },
-  modalBtnTextCancel: { color: "#747578", fontFamily: "Manrope_600SemiBold", fontSize: 14 },
+  modalBtnTextCancel: { color: "#aaabad", fontFamily: "Manrope_600SemiBold", fontSize: 14 },
   modalBtnSubmit: { backgroundColor: "#88adff", paddingVertical: 10, paddingHorizontal: 15, borderRadius: 8, minWidth: 90, alignItems: "center", justifyContent: "center" },
   modalBtnTextSubmit: { color: "#002052", fontFamily: "Manrope_700Bold", fontSize: 14 },
 });

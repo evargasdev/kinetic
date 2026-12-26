@@ -32,7 +32,7 @@ export default function Contador({ etiqueta, valor, onCambiar, paso = 1, minimo 
           onChangeText={onCambiar}
           keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
           placeholder="0"
-          placeholderTextColor="#8b8d91"
+          placeholderTextColor="#aaabad"
           maxLength={6}
           selectTextOnFocus
         />

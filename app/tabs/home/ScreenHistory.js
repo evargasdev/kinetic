@@ -240,6 +240,10 @@ export default function ScreenHistory() {
               <Text style={styles.emptyChartText}>{t("empty_chart_msg")}</Text>
             </View>
           ) : (
+            <>
+            {promedioVolumen > 0 && (
+              <Text style={styles.averageLabel}>{t("daily_average", { value: Math.round(promedioVolumen) })}</Text>
+            )}
             <View style={styles.chartInnerContainer}>
               <View style={styles.yAxis}>
                 <Text style={styles.yAxisText}>{(maxVolumen / 1000).toFixed(1)}k</Text>
@@ -253,9 +257,7 @@ export default function ScreenHistory() {
                 <View style={styles.gridLineBottom} />
 
                 {promedioVolumen > 0 && (
-                  <View style={[styles.averageLine, { bottom: Math.max((promedioVolumen / maxVolumen) * 120, 20) }]}>
-                    <Text style={styles.averageLabel}>{lang === 'es' ? 'PROM' : 'AVG'}</Text>
-                  </View>
+                  <View style={[styles.averageLine, { bottom: Math.max((promedioVolumen / maxVolumen) * 120, 20) }]} />
                 )}
 
                 <View style={styles.barsWrapper}>
@@ -282,6 +284,7 @@ export default function ScreenHistory() {
                 </View>
               </View>
             </View>
+            </>
           )}
         </View>
 
@@ -366,7 +369,7 @@ const styles = StyleSheet.create({
   loadingText: { color: "#aaabad", marginTop: 12, fontFamily: "Manrope_500Medium" },
   header: { marginTop: 60, marginBottom: 15 },
   headerTitle: { color: "#fff", fontSize: 24, fontFamily: "Lexend_700Bold" },
-  headerSubtitle: { color: "#747578", fontSize: 14, fontFamily: "Manrope_400Regular" },
+  headerSubtitle: { color: "#aaabad", fontSize: 14, fontFamily: "Manrope_400Regular" },
   primaryLogBtn: { backgroundColor: "#88adff", flexDirection: "row", justifyContent: "center", alignItems: "center", padding: 14, borderRadius: 12, gap: 8, marginBottom: 15 },
   primaryLogBtnText: { color: "#0c0e10", fontFamily: "Lexend_700Bold", fontSize: 14 },
   
@@ -379,39 +382,39 @@ const styles = StyleSheet.create({
   rowAction: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   statsGrid: { flexDirection: "row", gap: 12, marginBottom: 25 },
   statCard: { flex: 1, backgroundColor: "#171a1c", padding: 14, borderRadius: 16, borderWidth: 1, borderColor: "#24282c" },
-  statLabel: { color: "#aaabad", fontSize: 11, fontFamily: "Manrope_500Medium" },
+  statLabel: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium" },
   statValue: { color: "#fff", fontSize: 20, fontFamily: "Lexend_700Bold", marginTop: 4 },
   sectionTitle: { color: "#fff", fontSize: 15, fontFamily: "Lexend_700Bold", marginBottom: 15, marginTop: 5 },
   proChartCard: { backgroundColor: "#171a1c", padding: 16, borderRadius: 16, borderWidth: 1, borderColor: "#24282c", marginBottom: 25 },
   chartInnerContainer: { flexDirection: "row", height: 160, paddingTop: 10 },
   yAxis: { justifyContent: "space-between", paddingRight: 10, paddingBottom: 20 },
-  yAxisText: { color: "#46484a", fontSize: 10, fontFamily: "Manrope_500Medium" },
+  yAxisText: { color: "#aaabad", fontSize: 12, fontFamily: "Manrope_500Medium" },
   barsArea: { flex: 1, position: "relative" },
   gridLineTop: { position: "absolute", top: 0, left: 0, right: 0, height: 1, backgroundColor: "#24282c" },
   gridLineMiddle: { position: "absolute", top: "50%", left: 0, right: 0, height: 1, backgroundColor: "#24282c" },
   gridLineBottom: { position: "absolute", bottom: 20, left: 0, right: 0, height: 1, backgroundColor: "#24282c" },
   averageLine: { position: "absolute", left: 0, right: 0, borderBottomWidth: 1, borderColor: "#ff716c", borderStyle: "dashed", zIndex: 1 },
-  averageLabel: { position: "absolute", right: 0, top: -14, color: "#ff716c", fontSize: 9, fontFamily: "Lexend_700Bold" },
+  averageLabel: { color: "#ff716c", fontSize: 13, fontFamily: "Manrope_600SemiBold", marginBottom: 10 },
   barsWrapper: { flex: 1, flexDirection: "row", justifyContent: "space-around", alignItems: "flex-end", paddingBottom: 20, zIndex: 2 },
   chartPointContainer: { alignItems: "center", width: 40 },
-  volumenTextTop: { color: "#aaabad", fontSize: 9, marginBottom: 4, fontFamily: "Lexend_700Bold" },
+  volumenTextTop: { color: "#aaabad", fontSize: 12, marginBottom: 4, fontFamily: "Lexend_700Bold" },
   chartBarPro: { width: 14, backgroundColor: "#2a2f35", borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   chartBarMax: { backgroundColor: "#88adff" }, 
-  chartDate: { color: "#aaabad", fontSize: 9, marginTop: 6, position: "absolute", bottom: -18, fontFamily: "Manrope_500Medium" },
+  chartDate: { color: "#aaabad", fontSize: 12, marginTop: 6, position: "absolute", bottom: -18, fontFamily: "Manrope_500Medium" },
   emptyChartState: { alignItems: "center", padding: 10, justifyContent: 'center', minHeight: 120 },
-  emptyChartText: { color: "#46484a", fontSize: 12, textAlign: "center", marginTop: 8, fontFamily: "Manrope_400Regular" },
+  emptyChartText: { color: "#aaabad", fontSize: 13, textAlign: "center", marginTop: 8, fontFamily: "Manrope_400Regular" },
   sesionCard: { backgroundColor: "#171a1c", borderRadius: 16, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#24282c" },
   sesionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingBottom: 12, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: "#24282c" },
   sesionDateText: { color: "#fff", fontSize: 14, fontFamily: "Lexend_700Bold", marginLeft: 8 },
-  sesionMusclesText: { color: "#aaabad", fontSize: 11, fontFamily: "Manrope_500Medium", marginLeft: 24, marginTop: 2 },
-  sesionVolTotal: { color: "#88ff88", fontSize: 12, fontFamily: "Lexend_700Bold", marginTop: 2 },
+  sesionMusclesText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginLeft: 24, marginTop: 2 },
+  sesionVolTotal: { color: "#88ff88", fontSize: 13, fontFamily: "Lexend_700Bold", marginTop: 2 },
   historyRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#0c0e10", padding: 12, borderRadius: 10, marginBottom: 8 },
   infoBox: { flex: 1 },
   exerciseName: { color: "#fff", fontSize: 13, fontFamily: "Manrope_700Bold" },
-  exerciseDetail: { color: "#747578", fontSize: 11, marginTop: 2, fontFamily: "Manrope_400Regular" },
+  exerciseDetail: { color: "#aaabad", fontSize: 13, marginTop: 2, fontFamily: "Manrope_400Regular" },
   ptsBadge: { backgroundColor: "#1a2f2b", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  ptsText: { color: "#88ff88", fontSize: 10, fontFamily: "Lexend_700Bold" },
-  emptyText: { color: "#46484a", textAlign: "center", marginTop: 15, fontFamily: "Manrope_400Regular" },
+  ptsText: { color: "#88ff88", fontSize: 12, fontFamily: "Lexend_700Bold" },
+  emptyText: { color: "#aaabad", textAlign: "center", marginTop: 15, fontFamily: "Manrope_400Regular" },
   
   // --- ESTILOS DEL BOTÓN DE CARGAR MÁS ---
   loadMoreBtn: { padding: 14, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: "#24282c", marginTop: 10, marginBottom: 40 },

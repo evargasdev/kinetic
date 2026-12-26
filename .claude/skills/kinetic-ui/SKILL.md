@@ -44,7 +44,8 @@ Esta guía manda sobre las otras si se contradicen: Kinetic ya tiene identidad p
 
 ## Mínimos
 
-- Texto de 13 px o más, y 15–16 en lo que se lee entrenando. No usar `#747578` ni `#46484a` para texto: no contrastan.
+- Texto de 13 px o más, y 15–16 en lo que se lee entrenando. Excepciones: 12 px en ejes de gráficas e insignias, 11 px en la barra de pestañas.
+- Contraste de 4,5 o más sobre `#24282c`, también en textos de ejemplo e iconos. Grises como `#747578`, `#46484a` o `#555` solo valen para bordes y fondos. Lo vigila `tests/app/legibilidad.test.js`.
 - Zona de toque de 44 px o más; 52 en los controles que se usan entrenando.
 - Todo pulsable con `accessibilityRole` y nombre; todo campo con `accessibilityLabel`. El color nunca es la única señal.
 - Animar solo en respuesta a una acción y respetar "reducir movimiento".

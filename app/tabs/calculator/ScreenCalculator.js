@@ -118,7 +118,7 @@ export default function ScreenCalculator() {
                   style={styles.input}
                   keyboardType="numeric"
                   placeholder={txt.peso_placeholder}
-                  placeholderTextColor="#555"
+                  placeholderTextColor="#aaabad"
                   value={weight}
                   onChangeText={setWeight}
                   textColor="#fff"
@@ -134,7 +134,7 @@ export default function ScreenCalculator() {
                   style={styles.input}
                   keyboardType="numeric"
                   placeholder="0"
-                  placeholderTextColor="#555"
+                  placeholderTextColor="#aaabad"
                   value={reps}
                   onChangeText={setReps}
                   textColor="#fff"
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     color: "#719eff",
   },
   text: {
-    color: "#aaa",
+    color: "#aaabad",
     marginTop: 12,
     marginBottom: 16,
     fontSize: 16,
@@ -251,8 +251,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   label: {
-    color: "#aaa",
-    fontSize: 12,
+    color: "#aaabad",
+    fontSize: 13,
     letterSpacing: 1.5,
     fontFamily: "Manrope_700Bold",
     marginBottom: 8

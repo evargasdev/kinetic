@@ -159,7 +159,7 @@ export default function ScreenHome() {
             <Image source={{ uri: avatarUrl }} style={styles.avatar} contentFit="cover" cachePolicy="memory-disk" transition={200} />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <Ionicons name="person" size={40} color="#747578" />
+              <Ionicons name="person" size={40} color="#aaabad" />
             </View>
           )}
           <View style={styles.badgeContainer}>
@@ -223,7 +223,7 @@ export default function ScreenHome() {
           <AwesomeIcon name="trending-up" size={22} color="#88adff" />
           <Text style={styles.progressWidgetText}>{lang === 'es' ? "Ver análisis detallado de progreso" : "View detailed progress analysis"}</Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color="#747578" />
+        <Ionicons name="chevron-forward" size={18} color="#aaabad" />
       </TouchableOpacity>
 
       <Text style={styles.sectionTitle}>{lang === 'es' ? "Historial de Sesiones Recientes" : "Recent Workouts History"}</Text>
@@ -250,7 +250,7 @@ export default function ScreenHome() {
               <View style={styles.performanceBadge}>
                 <Text style={styles.performanceText}>{session.value} kg</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color="#747578" style={{ marginLeft: 8 }} />
+              <Ionicons name="chevron-forward" size={16} color="#aaabad" style={{ marginLeft: 8 }} />
             </TouchableOpacity>
           ))
         )}
@@ -288,24 +288,24 @@ const styles = StyleSheet.create({
   avatar: { width: 90, height: 90, borderRadius: 45, borderWidth: 2, borderColor: "#88adff" },
   avatarPlaceholder: { width: 90, height: 90, borderRadius: 45, backgroundColor: "#0c0e10", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "#24282c" },
   badgeContainer: { position: "absolute", bottom: -6, alignSelf: "center", backgroundColor: "#88adff", paddingHorizontal: 10, paddingVertical: 2, borderRadius: 10, borderWidth: 1, borderColor: "#171a1c" },
-  badgeText: { color: "#0c0e10", fontSize: 9, fontFamily: "Manrope_700Bold", letterSpacing: 0.5 },
+  badgeText: { color: "#0c0e10", fontSize: 12, fontFamily: "Manrope_700Bold", letterSpacing: 0.5 },
   welcomeTitle: { color: "#eeeef0", fontSize: 20, fontFamily: "Lexend_700Bold", textAlign: "center" },
-  welcomeSubtitle: { color: "#747578", fontSize: 12, fontFamily: "Manrope_500Medium", marginTop: 6 },
+  welcomeSubtitle: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 6 },
   sectionTitle: { color: "#ffffff", fontSize: 15, fontFamily: "Lexend_700Bold", marginBottom: 12, marginTop: 10, letterSpacing: 0.3 },
   card: { backgroundColor: "#171a1c", borderRadius: 16, padding: 16, borderWidth: 1, borderColor: "#24282c", marginBottom: 15 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   statItem: { alignItems: "center", flex: 1 },
   statDivider: { width: 1, height: 40, backgroundColor: "#24282c" },
-  statLabel: { color: "#747578", fontSize: 11, fontFamily: "Manrope_500Medium", marginTop: 8, marginBottom: 4, textAlign: "center" },
+  statLabel: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 8, marginBottom: 4, textAlign: "center" },
   statValue: { color: "#eeeef0", fontSize: 13, fontFamily: "Lexend_700Bold" },
-  chartTitle: { color: "#aaabad", fontSize: 12, fontFamily: "Manrope_500Medium", marginBottom: 15 },
+  chartTitle: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginBottom: 15 },
   chartContainer: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", height: 110, paddingHorizontal: 5 },
   chartColumn: { alignItems: "center", flex: 1 },
   barBackground: { width: 12, height: 85, backgroundColor: "#24282c", borderRadius: 6, justifyContent: "flex-end", overflow: "hidden" },
   barFill: { width: "100%", borderRadius: 6 },
   barActive: { backgroundColor: "#88adff" },
   barInactive: { backgroundColor: "#46484a" },
-  chartDayText: { color: "#747578", fontSize: 11, marginTop: 8, fontFamily: "Manrope_500Medium" },
+  chartDayText: { color: "#aaabad", fontSize: 12, marginTop: 8, fontFamily: "Manrope_500Medium" },
   progressWidget: { backgroundColor: "#171a1c", borderRadius: 12, borderWidth: 1, borderColor: "#24282c", paddingHorizontal: 16, paddingVertical: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
   progressWidgetText: { color: "#eeeef0", fontFamily: "Manrope_600SemiBold", fontSize: 13, marginLeft: 12 },
   historyList: { marginBottom: 15 },
@@ -313,11 +313,11 @@ const styles = StyleSheet.create({
   historyIconBox: { backgroundColor: "#0c0e10", padding: 8, borderRadius: 8, marginRight: 12 },
   historyInfo: { flex: 1, marginRight: 10 },
   historyActivity: { color: "#fff", fontSize: 14, fontFamily: "Manrope_600SemiBold" },
-  historyDayDetail: { color: "#747578", fontSize: 12, fontFamily: "Manrope_400Regular" },
+  historyDayDetail: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_400Regular" },
   performanceBadge: { backgroundColor: "#1a2f2b", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  performanceText: { color: "#88ff88", fontSize: 11, fontFamily: "Lexend_700Bold" },
-  emptyText: { color: "#747578", fontSize: 13, fontFamily: "Manrope_500Medium", textAlign: "center", marginVertical: 15 },
+  performanceText: { color: "#88ff88", fontSize: 13, fontFamily: "Lexend_700Bold" },
+  emptyText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", textAlign: "center", marginVertical: 15 },
   quickAccessRow: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginBottom: 20 },
   quickBtn: { flex: 1, backgroundColor: "#eeeef0", borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  quickBtnText: { color: "#0c0e10", fontSize: 10, fontFamily: "Lexend_700Bold", marginTop: 6 }
+  quickBtnText: { color: "#0c0e10", fontSize: 13, fontFamily: "Lexend_700Bold", marginTop: 6 }
 });

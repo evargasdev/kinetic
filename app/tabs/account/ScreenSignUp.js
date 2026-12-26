@@ -97,8 +97,8 @@ export default function RegisterScreen({ navigation }) {
                                     textColor="#fff"
                                     style={styles.input}
                                     placeholder={t("email_placeholder")}
-                                    placeholderTextColor="#555"
-                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="account" color="#777" />}
+                                    placeholderTextColor="#aaabad"
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="account" color="#aaabad" />}
                                     autoCapitalize="none"
                                     keyboardType="email-address"
                                 />
@@ -117,9 +117,9 @@ export default function RegisterScreen({ navigation }) {
                                     secureTextEntry={isSecure}
                                     style={styles.input}
                                     placeholder="********"
-                                    placeholderTextColor="#555"
-                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="lock" color="#777" />}
-                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#777" accessibilityLabel={isSecure ? t("show_password") : t("hide_password")} onPress={() => setIsSecure(!isSecure)} />}
+                                    placeholderTextColor="#aaabad"
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="lock" color="#aaabad" />}
+                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#aaabad" accessibilityLabel={isSecure ? t("show_password") : t("hide_password")} onPress={() => setIsSecure(!isSecure)} />}
                                 />
                             </View>
 
@@ -175,8 +175,8 @@ const styles = StyleSheet.create({
         marginBottom: 16,
     },
     label: {
-        color: "#aaa",
-        fontSize: 12,
+        color: "#aaabad",
+        fontSize: 13,
         letterSpacing: 2,
         fontFamily: "Manrope_700Bold",
         marginBottom: 8
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     buttonLinkText: {
         textAlign: "center",
         fontFamily: "Lexend_800ExtraBold",
-        fontSize: 12,
+        fontSize: 13,
         color: "#719eff",
         letterSpacing: 1
     },
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     dividerText: {
         width: 50,
         textAlign: 'center',
-        color: '#777'
+        color: '#aaabad'
     },
     dividerContainer: {
         flexDirection: 'row',

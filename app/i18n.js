@@ -43,11 +43,11 @@ const resources = {
             onboarding_3_title: "ENCUENTRA TU ESPACIO",
             onboarding_3_desc: "Localiza los mejores gimnasios y centros deportivos cercanos a ti con nuestro mapa interactivo.",
             // Tabs
-            tab_home: "INICIO",
-            tab_library: "BIBLIOTECA",
-            tab_progress: "PROGRESO",
-            tab_gyms: "GIMNASIOS",
-            tab_profile: "PERFIL", syncing: "Sincronizando historial Kinetic...",
+            tab_home: "Inicio",
+            tab_library: "Biblioteca",
+            tab_progress: "Progreso",
+            tab_gyms: "Gimnasios",
+            tab_profile: "Perfil", syncing: "Sincronizando historial Kinetic...",
             welcome: "¡Bienvenido",
             status_active: "Estado: Activo",
             objective_label: "Objetivo",
@@ -243,6 +243,8 @@ const resources = {
             clear_filters: "Quitar filtros",
             exercise_results: "Ejercicios: {{total}}",
 
+            daily_average: "Promedio: {{value}} kg por día entrenado",
+
             // Registrar un entrenamiento
             today: "Hoy",
             yesterday: "Ayer",
@@ -332,11 +334,11 @@ const resources = {
             onboarding_3_title: "FIND YOUR SPACE",
             onboarding_3_desc: "Find the best nearby gyms and sports centers with our interactive map.",
             // Tabs
-            tab_home: "HOME",
-            tab_library: "LIBRARY",
-            tab_progress: "PROGRESS",
-            tab_gyms: "GYMS",
-            tab_profile: "PROFILE", syncing: "Syncing Kinetic history...",
+            tab_home: "Home",
+            tab_library: "Library",
+            tab_progress: "Progress",
+            tab_gyms: "Gyms",
+            tab_profile: "Profile", syncing: "Syncing Kinetic history...",
             welcome: "Welcome",
             status_active: "Status: Active",
             objective_label: "Objective",
@@ -531,6 +533,8 @@ const resources = {
             equipment: "Equipment",
             clear_filters: "Clear filters",
             exercise_results: "Exercises: {{total}}",
+
+            daily_average: "Average: {{value}} kg per training day",
 
             // Registrar un entrenamiento
             today: "Today",

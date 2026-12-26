@@ -88,8 +88,8 @@ export default function LoginScreen({ navigation }) {
                                     textColor="#fff"
                                     style={styles.input}
                                     placeholder={t("email_placeholder", "email@example.com")}
-                                    placeholderTextColor="#555"
-                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="account" color="#777" />}
+                                    placeholderTextColor="#aaabad"
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="account" color="#aaabad" />}
                                     autoCapitalize="none"
                                     keyboardType="email-address"
                                 />
@@ -108,9 +108,9 @@ export default function LoginScreen({ navigation }) {
                                     secureTextEntry={isSecure}
                                     style={styles.input}
                                     placeholder="********"
-                                    placeholderTextColor="#555"
-                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="lock" color="#777" />}
-                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#777" accessibilityLabel={isSecure ? t("show_password") : t("hide_password")} onPress={() => setIsSecure(!isSecure)} />}
+                                    placeholderTextColor="#aaabad"
+                                    left={<TextInput.Icon accessible={false} importantForAccessibility="no" icon="lock" color="#aaabad" />}
+                                    right={<TextInput.Icon icon={isSecure ? "eye" : "eye-off"} color="#aaabad" accessibilityLabel={isSecure ? t("show_password") : t("hide_password")} onPress={() => setIsSecure(!isSecure)} />}
                                 />
                             </View>
 
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     title: { color: "#fff", fontSize: 32, textAlign: "center", marginBottom: 20, fontFamily: "Lexend_800ExtraBold" },
     card: { backgroundColor: "#171a1c", padding: 30, borderRadius: 12, marginTop: 20 },
     inputBlock: { marginBottom: 16 },
-    label: { color: "#aaa", fontSize: 12, letterSpacing: 2, fontFamily: "Manrope_700Bold", marginBottom: 8 },
+    label: { color: "#aaabad", fontSize: 13, letterSpacing: 2, fontFamily: "Manrope_700Bold", marginBottom: 8 },
     input: { backgroundColor: "#232629", color: "#fff", borderRadius: 10, fontSize: 14 },
     button: { backgroundColor: "#719eff", padding: 18, borderRadius: 8, marginTop: 10 },
     buttonText: { textAlign: "center", fontFamily: "Lexend_800ExtraBold", fontSize: 16, color: "#002052", letterSpacing: 1 },
@@ -156,8 +156,8 @@ const styles = StyleSheet.create({
     buttonLink: { backgroundColor: "transparent", borderColor: "#719eff", borderWidth: 2, padding: 18, borderRadius: 8, marginTop: 10 },
     buttonLinkText: { textAlign: "center", fontFamily: "Lexend_800ExtraBold", fontSize: 16, color: "#719eff", letterSpacing: 1 },
     divider: { flex: 1, height: 1, backgroundColor: '#777' },
-    dividerText: { width: 50, textAlign: 'center', color: '#777' },
+    dividerText: { width: 50, textAlign: 'center', color: '#aaabad' },
     dividerContainer: { flexDirection: 'row', alignItems: 'center', marginVertical: 20 },
     forgotPassword: { alignSelf: "flex-end", marginBottom: 15 },
-    forgotPasswordText: { color: "#88adff", fontFamily: "Manrope_500Medium", fontSize: 12 }
+    forgotPasswordText: { color: "#88adff", fontFamily: "Manrope_500Medium", fontSize: 13 }
 });

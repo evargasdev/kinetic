@@ -29,7 +29,7 @@ const GymCard = React.memo(function GymCard({ item, isFavorite, onToggleFavorite
                     <Ionicons
                         name={isFavorite ? "heart" : "heart-outline"}
                         size={24}
-                        color={isFavorite ? "#ff716c" : "#747578"}
+                        color={isFavorite ? "#ff716c" : "#aaabad"}
                     />
                 </TouchableOpacity>
 
@@ -218,12 +218,12 @@ export default function ScreenGym() {
 
                 {/* Barra de Búsqueda */}
                 <View style={styles.searchContainer}>
-                    <Ionicons name="search" size={18} color="#747578" />
+                    <Ionicons name="search" size={18} color="#aaabad" />
                     <TextInput
                         accessibilityLabel={t("search_gym_placeholder")}
                         style={styles.searchBar}
                         placeholder={t("search_gym_placeholder")}
-                        placeholderTextColor="#46484a"
+                        placeholderTextColor="#aaabad"
                         value={search}
                         onChangeText={setSearch}
                     />
@@ -271,7 +271,7 @@ export default function ScreenGym() {
 
                 {error && !loading && (
                     <View style={styles.centered}>
-                        <MaterialIcons name="location-off" size={48} color="#747578" />
+                        <MaterialIcons name="location-off" size={48} color="#aaabad" />
                         <Text style={styles.errorText}>{error}</Text>
                         <TouchableOpacity accessibilityRole="button" style={styles.retryBtn} onPress={getUserLocation}>
                             <Text style={styles.retryText}>{t("retry")}</Text>
@@ -293,7 +293,7 @@ export default function ScreenGym() {
                                 <Ionicons
                                     name={showFavorites ? "heart-outline" : "fitness"}
                                     size={48}
-                                    color="#747578"
+                                    color="#aaabad"
                                 />
                                 <Text style={styles.errorText}>
                                     {showFavorites ? t("no_favorites") : t("no_gyms_found")}
@@ -317,24 +317,24 @@ const styles = StyleSheet.create({
     listScrollContent: { paddingBottom: 140 }, 
 
     topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-    sectionLabel: { fontFamily: "Manrope_500Medium", fontSize: 12, color: "#88adff", letterSpacing: 1 },
+    sectionLabel: { fontFamily: "Manrope_500Medium", fontSize: 13, color: "#88adff", letterSpacing: 1 },
     searchContainer: { flexDirection: "row", alignItems: "center", backgroundColor: "#171a1c", paddingHorizontal: 12, borderRadius: 10, marginBottom: 12, borderWidth: 1, borderColor: "#24282c" },
     searchBar: { flex: 1, color: "#fff", paddingVertical: 10, paddingLeft: 8, fontSize: 14, fontFamily: "Manrope_400Regular" },
     radioContainer: { flexDirection: "row", alignItems: "center", marginBottom: 14, gap: 10 },
-    radioTitle: { fontFamily: "Manrope_500Medium", fontSize: 12, color: "#747578" },
+    radioTitle: { fontFamily: "Manrope_500Medium", fontSize: 13, color: "#aaabad" },
     radioRow: { flexDirection: "row", gap: 8 },
     radioBtn: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 16, backgroundColor: "#171a1c", borderWidth: 1, borderColor: "#24282c" },
     radioBtnActive: { backgroundColor: "#88adff", borderColor: "#88adff" },
-    radioText: { color: "#aaabad", fontSize: 11, fontFamily: "Manrope_700Bold" },
+    radioText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_700Bold" },
     textBlack: { color: "#0c0e10" },
     locationBadge: { flexDirection: "row", alignItems: "center", backgroundColor: "#171a1c", borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 16 },
-    locationText: { fontFamily: "Manrope_400Regular", fontSize: 12, color: "#aaabad", marginLeft: 6 },
+    locationText: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#aaabad", marginLeft: 6 },
     gymCard: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#171a1c", borderRadius: 12, padding: 16, marginBottom: 10 },
     gymCardLeft: { flexDirection: "row", alignItems: "center", flex: 1 },
     gymName: { fontFamily: "Lexend_700Bold", fontSize: 14, color: "#eeeef0" },
-    gymAddress: { fontFamily: "Manrope_400Regular", fontSize: 12, color: "#aaabad", marginTop: 2 },
-    gymDistanceText: { fontFamily: "Manrope_400Regular", fontSize: 11, color: "#88adff", marginTop: 2, fontWeight: "600" },
-    gymPhone: { fontFamily: "Manrope_400Regular", fontSize: 12, color: "#88adff", marginTop: 2 },
+    gymAddress: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#aaabad", marginTop: 2 },
+    gymDistanceText: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#88adff", marginTop: 2, fontWeight: "600" },
+    gymPhone: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#88adff", marginTop: 2 },
     actionsBox: { flexDirection: "row", alignItems: "center", gap: 10 },
     mapsIconButton: { backgroundColor: "#88ff88", padding: 8, borderRadius: 8, justifyContent: "center", alignItems: "center" },
     centered: { flex: 1, alignItems: "center", justifyContent: "center", marginTop: 40, gap: 12 },

@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   indicator: { height: 6, width: 6, backgroundColor: '#24282c', borderRadius: 3, marginHorizontal: 4 },
   activeIndicator: { width: 20, backgroundColor: '#88adff' },
   buttonRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  skipText: { color: '#747578', fontFamily: 'Manrope_600SemiBold', fontSize: 14 },
+  skipText: { color: '#aaabad', fontFamily: 'Manrope_600SemiBold', fontSize: 14 },
   nextButton: { flexDirection: 'row', backgroundColor: '#88adff', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 12, alignItems: 'center', gap: 8 },
   nextButtonText: { color: '#0c0e10', fontFamily: 'Lexend_700Bold', fontSize: 14 }
 });

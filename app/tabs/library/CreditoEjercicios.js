@@ -15,5 +15,5 @@ export default function CreditoEjercicios() {
 
 const styles = StyleSheet.create({
   boton: { paddingVertical: 16, alignItems: 'center' },
-  texto: { color: '#aaabad', fontFamily: 'Manrope_400Regular', fontSize: 12, textDecorationLine: 'underline' },
+  texto: { color: '#aaabad', fontFamily: 'Manrope_400Regular', fontSize: 13, textDecorationLine: 'underline' },
 });

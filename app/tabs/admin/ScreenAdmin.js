@@ -427,7 +427,7 @@ export default function ScreenAdmin() {
           accessibilityLabel={txt.buscar_placeholder}
           clearAccessibilityLabel={i18n.t("clear_search")}
           placeholder={txt.buscar_placeholder}
-          placeholderTextColor="#555"
+          placeholderTextColor="#aaabad"
           value={buscar}
           onChangeText={setBuscar}
           style={styles.search}
@@ -483,10 +483,10 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontFamily: "Lexend_800ExtraBold", fontSize: 14, color: "#88adff", letterSpacing: 2 },
   logoutBtn: { backgroundColor: '#171a1c', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6, borderWidth: 1, borderColor: '#24282c' },
-  logoutText: { color: '#ff716c', fontSize: 10, fontFamily: 'Lexend_700Bold', letterSpacing: 1 },
+  logoutText: { color: '#ff716c', fontSize: 13, fontFamily: 'Lexend_700Bold', letterSpacing: 1 },
   
   content: { flex: 1, paddingHorizontal: 16, paddingTop: 16 },
-  tag: { color: "#ff716c", fontSize: 11, letterSpacing: 3, fontFamily: "Manrope_800ExtraBold" },
+  tag: { color: "#ff716c", fontSize: 13, letterSpacing: 3, fontFamily: "Manrope_700Bold" },
   title: { fontSize: 36, color: "#fff", fontFamily: "Lexend_800ExtraBold", lineHeight: 42, marginVertical: 4 },
   highlight: { color: "#ff716c" },
   
@@ -495,19 +495,19 @@ const styles = StyleSheet.create({
   borderAdmin: { borderBottomWidth: 3, borderBottomColor: "#ff716c" },
   borderTester: { borderBottomWidth: 3, borderBottomColor: "#88adff" },
   statValue: { fontSize: 22, fontFamily: "Lexend_800ExtraBold", color: "#fff" },
-  statLabel: { fontSize: 9, fontFamily: "Manrope_700Bold", color: "#5c5e61", marginTop: 2, letterSpacing: 1 },
+  statLabel: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#aaabad", marginTop: 2, letterSpacing: 1 },
 
   search: { backgroundColor: "#111416", borderRadius: 10, marginBottom: 14, height: 50 },
   
   chipsContainer: { flexDirection: "row", gap: 6, marginBottom: 16 },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: "#171a1c", borderWidth: 1, borderColor: "#24282c" },
   chipActive: { backgroundColor: "#ff716c", borderColor: "#ff716c" },
-  chipText: { color: "#aaabad", fontSize: 11, fontFamily: "Lexend_700Bold" },
+  chipText: { color: "#aaabad", fontSize: 13, fontFamily: "Lexend_700Bold" },
   chipTextActive: { color: "#0c0e10" },
 
   listContainer: { paddingBottom: 120 },
   
-  emptyText: { color: "#747578", textAlign: "center", marginTop: 40, fontFamily: "Manrope_400Regular" },
+  emptyText: { color: "#aaabad", textAlign: "center", marginTop: 40, fontFamily: "Manrope_400Regular" },
 
   userCard: { backgroundColor: "#171a1c", borderRadius: 12, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: "#24282c" },
   cardBanned: { borderColor: "#4a1515", backgroundColor: "#1a1111" },
@@ -515,12 +515,12 @@ const styles = StyleSheet.create({
   cardInfoLeft: { flex: 1, paddingRight: 10 },
   cardInfoRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   userName: { color: "#fff", fontSize: 15, fontFamily: "Lexend_700Bold" },
-  userEmail: { color: "#6e7277", fontSize: 12, fontFamily: "Manrope_500Medium", marginTop: 1 },
-  arrowIcon: { color: "#5c5e61", fontSize: 12 },
-  textMuted: { color: "#8a6666", textDecorationLine: "line-through" },
+  userEmail: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginTop: 1 },
+  arrowIcon: { color: "#aaabad", fontSize: 13 },
+  textMuted: { color: "#c99a9a", textDecorationLine: "line-through" },
 
   roleBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: "#232629" },
-  roleBadgeText: { fontSize: 9, fontFamily: "Lexend_800ExtraBold", color: "#aaabad", letterSpacing: 0.5 },
+  roleBadgeText: { fontSize: 12, fontFamily: "Lexend_800ExtraBold", color: "#aaabad", letterSpacing: 0.5 },
   badgeAdmin: { backgroundColor: "rgba(255, 113, 108, 0.12)" },
   textAdmin: { color: "#ff716c" },
   badgeTester: { backgroundColor: "rgba(136, 173, 255, 0.12)" },
@@ -530,21 +530,21 @@ const styles = StyleSheet.create({
 
   expandedContent: { marginTop: 14 },
   dividerLine: { height: 1, backgroundColor: "#24282c", marginBottom: 10 },
-  detailsText: { fontSize: 10, fontFamily: "Lexend_700Bold", color: "#5c5e61", marginBottom: 8, letterSpacing: 1 },
+  detailsText: { fontSize: 13, fontFamily: "Lexend_700Bold", color: "#aaabad", marginBottom: 8, letterSpacing: 1 },
   actionsGrid: { flexDirection: "row", gap: 8, marginBottom: 8 },
   actionBtn: { flex: 1, backgroundColor: "#232629", paddingVertical: 11, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  actionBtnText: { fontSize: 12, fontFamily: "Manrope_700Bold", color: "#eeeef0" },
+  actionBtnText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#eeeef0" },
   
   btnOutline: { borderWidth: 1, borderColor: "#88adff", backgroundColor: "transparent" },
-  textHighlight: { color: "#88adff", fontSize: 11, fontFamily: "Manrope_700Bold" },
+  textHighlight: { color: "#88adff", fontSize: 13, fontFamily: "Manrope_700Bold" },
   
   btnRoleActive: { backgroundColor: "#88adff", borderWidth: 1, borderColor: "#88adff" },
-  textRoleActive: { color: "#0c0e10", fontSize: 11, fontFamily: "Manrope_800ExtraBold" },
+  textRoleActive: { color: "#0c0e10", fontSize: 13, fontFamily: "Manrope_700Bold" },
 
   btnDanger: { backgroundColor: "rgba(255, 75, 75, 0.15)", borderWidth: 1, borderColor: "#ff4b4b" },
-  btnDangerText: { fontSize: 12, fontFamily: "Manrope_700Bold", color: "#ff4b4b" },
+  btnDangerText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#ff716c" },
   btnWarning: { backgroundColor: "rgba(255, 159, 10, 0.15)", borderWidth: 1, borderColor: "#ff9f0a" },
-  btnWarningText: { fontSize: 12, fontFamily: "Manrope_700Bold", color: "#ff9f0a" },
+  btnWarningText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#ff9f0a" },
   btnSuccess: { backgroundColor: "rgba(48, 209, 88, 0.15)", borderWidth: 1, borderColor: "#30d158" },
-  btnSuccessText: { fontSize: 12, fontFamily: "Manrope_700Bold", color: "#30d158" }
+  btnSuccessText: { fontSize: 13, fontFamily: "Manrope_700Bold", color: "#30d158" }
 });
