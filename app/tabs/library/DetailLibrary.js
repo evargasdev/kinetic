@@ -1,101 +1,47 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { traducirAlEspanol } from '../../utils/traducir';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { EQUIPOS, MUSCULOS, obtenerEjercicio, urlGif } from '../../utils/ejercicios';
+import CreditoEjercicios from './CreditoEjercicios';
+import GifEjercicio from './GifEjercicio';
 
 export default function DetailLibrary({ route }) {
   const { id } = route.params;
-  const { i18n } = useTranslation();
-  const [ejercicios, setEjercicios] = useState(null);
-  const [error, setError] = useState(false);
-  const [reintento, setReintento] = useState(0);
+  const { t, i18n } = useTranslation();
+  const idioma = i18n.language === 'es' ? 'es' : 'en';
+  const ejercicio = useMemo(() => obtenerEjercicio(id), [id]);
 
-  // Se recarga si cambia el ejercicio o el idioma
-  useEffect(() => {
-    let cancelado = false;
-
-    const obtenerEjercicio = async () => {
-      try {
-        setEjercicios(null);
-        setError(false);
-        const response = await fetch(`https://oss.exercisedb.dev/api/v1/exercises/${id}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const { data: ex } = await response.json();
-        if (!ex) throw new Error("Ejercicio no encontrado");
-
-        let resultado = ex;
-        if (i18n.language === 'es') {
-          const [nombre, musculos, instrucciones] = await Promise.all([
-            traducirAlEspanol(ex.name),
-            Promise.all((ex.targetMuscles || []).map(traducirAlEspanol)),
-            Promise.all((ex.instructions || []).map(traducirAlEspanol)),
-          ]);
-          resultado = { ...ex, name: nombre, targetMuscles: musculos, instructions: instrucciones };
-        }
-        if (!cancelado) setEjercicios(resultado);
-      } catch (err) {
-        console.error("Error cargando ejercicio:", err.message);
-        if (!cancelado) setError(true);
-      }
-    };
-
-    obtenerEjercicio();
-    return () => { cancelado = true; };
-  }, [id, i18n.language, reintento]);
-
-  if (error) {
+  if (!ejercicio) {
     return (
       <View style={[styles.container, styles.loadingcontent]}>
-        <Text style={styles.stepText}>
-          {i18n.language === 'es' ? "No se pudo cargar el ejercicio." : "Could not load the exercise."}
-        </Text>
-        <TouchableOpacity accessibilityRole="button" onPress={() => setReintento((n) => n + 1)} style={{ marginTop: 16 }}>
-          <Text style={[styles.cardTitle, { color: '#88adff' }]}>
-            {i18n.language === 'es' ? "Reintentar" : "Retry"}
-          </Text>
-        </TouchableOpacity>
+        <Text style={styles.tag}>{t('no_exercises_found')}</Text>
       </View>
     );
   }
 
-  if (!ejercicios) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.loadingcontent}>
-          <ActivityIndicator size="large" color="#88adff" />
-        </View>
-      </View>
-    );
-  }
-
-  const formatStep = (text) => {
-    return text.replace(/Step:\d+/i, "").trim();
-  };
+  const etiqueta = `${MUSCULOS[ejercicio.musculo][idioma]} · ${EQUIPOS[ejercicio.equipo][idioma]}`;
 
   return (
     <View style={styles.container}>
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
-          
-          <Image accessible accessibilityRole="image" accessibilityLabel={ejercicios.name} source={{ uri: ejercicios.gifUrl }} style={styles.image} />
+          <GifEjercicio accessible accessibilityRole="image" accessibilityLabel={ejercicio[idioma]} url={urlGif(ejercicio.id)} style={styles.image} />
 
-          <Text style={styles.title}>{(ejercicios.name || "").toUpperCase()}</Text>
-
-          <Text style={styles.tag}>{ejercicios.targetMuscles?.join(", ").toUpperCase()}</Text>
+          <Text style={styles.title}>{ejercicio[idioma].toUpperCase()}</Text>
+          <Text style={styles.tag}>{etiqueta.toUpperCase()}</Text>
 
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>{i18n.language === 'es' ? "Instrucciones" : "Instructions"}</Text>
-
-            {ejercicios.instructions?.map((step, index) => (
+            <Text style={styles.cardTitle}>{idioma === 'es' ? "Instrucciones" : "Instructions"}</Text>
+            {ejercicio.pasos[idioma].map((paso, index) => (
               <View key={index} style={styles.stepRow}>
                 <View style={styles.stepBadge}>
                   <Text style={styles.stepNumber}>{index + 1}</Text>
                 </View>
-                <Text style={styles.stepText}>{formatStep(step)}</Text>
+                <Text style={styles.stepText}>{paso}</Text>
               </View>
             ))}
           </View>
-
+          <CreditoEjercicios />
         </View>
       </ScrollView>
     </View>

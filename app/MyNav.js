@@ -232,7 +232,8 @@ function StackExercises() {
     <Stack.Navigator 
       screenOptions={{ 
         headerShown: false,
-        cardStyle: { backgroundColor: '#0c0e10' } 
+        // flex: 1 limita la altura en web; sin él, la lista dibuja los 1324 ejercicios a la vez
+        cardStyle: { flex: 1, backgroundColor: '#0c0e10' } 
       }}
     >
       <Stack.Screen name="Library" component={ScreenLibrary} />

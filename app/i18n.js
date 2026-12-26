@@ -238,6 +238,17 @@ const resources = {
             suggest_rest: "DESCANSO ACTIVO",
             suggest_rest_muscles: "Cardio ligero, Yoga o Movilidad",
 
+            // Biblioteca
+            no_animation: "Animación no disponible",
+            exercise_credit: "Animaciones: AscendAPI · © Gym visual",
+            no_exercises_found: "No se encontraron ejercicios.",
+            search_exercises: "Buscar ejercicios...",
+            all: "Todos",
+            muscle: "Músculo",
+            equipment: "Equipo",
+            clear_filters: "Quitar filtros",
+            exercise_results: "Ejercicios: {{total}}",
+
             // Errores del servidor (app/utils/errores.js)
             err_credentials: "El correo o la contraseña no son correctos.",
             err_email_not_confirmed: "Confirma tu cuenta con el enlace que te enviamos por correo.",
@@ -488,6 +499,17 @@ const resources = {
             suggest_legs_core_muscles: "Full Legs and Abs",
             suggest_rest: "ACTIVE REST",
             suggest_rest_muscles: "Light Cardio, Yoga or Mobility",
+
+            // Biblioteca
+            no_animation: "Animation not available",
+            exercise_credit: "Animations: AscendAPI · © Gym visual",
+            no_exercises_found: "No exercises found.",
+            search_exercises: "Search exercises...",
+            all: "All",
+            muscle: "Muscle",
+            equipment: "Equipment",
+            clear_filters: "Clear filters",
+            exercise_results: "Exercises: {{total}}",
 
             // Errores del servidor (app/utils/errores.js)
             err_credentials: "The email or password is incorrect.",
