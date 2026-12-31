@@ -5,23 +5,20 @@ import React, { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import i18n from "../../i18n";
-import { supabase } from "../../subapaseClient";
-import { CATEGORIAS } from "../../utils/ejercicios";
+import { supabase } from "../../supabaseClient";
 import { errorApp, mensajeDeError } from "../../utils/errores";
-import { claveDeRegistro, nombreDeRegistro, zonasDeRegistro } from "../../utils/registros";
-import { fechaCorta } from "../../utils/progreso";
+import { cargarRegistros } from "../../utils/historial";
+import { claveDeRegistro, nombreDeRegistro } from "../../utils/registros";
 import { sugerirZona, textoSugerencia } from "../../utils/resumen";
 import { cargarRutinas, ejerciciosDeSesion } from "../../utils/rutinas";
+import DiaEntrenado from "./historial/DiaEntrenado";
+import GraficaPeso from "./historial/GraficaPeso";
 import ModalEditarRegistro from "./ModalEditarRegistro";
 import ProgresoEjercicio from "./ProgresoEjercicio";
 import RegistrarEntrenamiento from "./registro/RegistrarEntrenamiento";
 import EditarRutina from "./rutinas/EditarRutina";
 import SeccionRutinas from "./rutinas/SeccionRutinas";
 
-
-import { kineticService } from "../../../supabase/kineticService";
-
- 
 export default function ScreenHistory() {
   const { t } = useTranslation(); 
   const [loading, setLoading] = useState(true);
@@ -35,38 +32,17 @@ export default function ScreenHistory() {
   // --- NUEVO ESTADO PARA PAGINACIÓN DEL HISTORIAL ---
   const [limiteDiasVisibles, setLimiteDiasVisibles] = useState(7); 
   
-  const diasIngles = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   const [historySessions, setHistorySessions] = useState([]);
   const [registroEditando, setRegistroEditando] = useState(null);
   const [borrandoId, setBorrandoId] = useState(null);
   
-  // NUEVO ESTADO: Para guardar el conteo real que viene de la función de Supabase
-  const [totalSesionesDB, setTotalSesionesDB] = useState(0);
-
   const lang = i18n.language === 'es' ? 'es' : 'en';
-
-  const dayTranslations = {
-    es: { MON: "LUN", TUE: "MAR", WED: "MIE", THU: "JUE", FRI: "VIE", SAT: "SAB", SUN: "DOM" },
-    en: { MON: "MON", TUE: "TUE", WED: "WED", THU: "THU", FRI: "FRI", SAT: "SAT", SUN: "SUN" }
-  };
 
   // --- SUGERENCIA SEGÚN LO QUE HAS ENTRENADO ---
   const sugerencia = sugerirZona(historySessions);
   const sugerenciaHoy = textoSugerencia(t, lang, sugerencia);
 
   const nombreEnMayusculas = (registro) => nombreDeRegistro(registro, lang).toUpperCase();
-
-  const getDayOfWeekAndMuscles = (dateStr, items) => {
-    const dateObj = new Date(`${dateStr}T12:00:00`);
-    const daysMapEs = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-    const daysMapEn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const dayName = lang === 'es' ? daysMapEs[dateObj.getDay()] : daysMapEn[dateObj.getDay()];
-
-    const musclesFound = new Set(items.flatMap(zonasDeRegistro).map((zona) => CATEGORIAS[zona][lang]));
-
-    const musclesStr = musclesFound.size > 0 ? Array.from(musclesFound).join(", ") : (lang === 'es' ? "Variado" : "Mixed");
-    return { dayName, musclesStr };
-  };
 
   useFocusEffect(
     useCallback(() => {
@@ -80,18 +56,7 @@ export default function ScreenHistory() {
       if (!silencioso) setLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        // 1. Traemos el historial tradicional
-        const { data, error } = await supabase
-          .from("registro_progreso")
-          .select("*")
-          .eq("usuario_id", user.id)
-          .order("fecha", { ascending: false });
-        if (error) throw error;
-        setHistorySessions(data || []);
-
-        // 🛠️ INTEGRACIÓN: Usamos tu función optimizada de Postgres mediante el KineticService
-        const totalDesdeBD = await kineticService.getTotalSesiones(user.id);
-        setTotalSesionesDB(totalDesdeBD || 0);
+        setHistorySessions(await cargarRegistros(user.id));
       }
     } catch (error) {
       console.error("Error cargando historial:", error.message);
@@ -157,14 +122,6 @@ export default function ScreenHistory() {
 
   const diasAgrupados = Object.values(groupedHistory).sort((a, b) => new Date(b.dateStr) - new Date(a.dateStr));
 
-  const datosGrafica = diasAgrupados.slice(0, 7).reverse();
-  const maxVolumen = datosGrafica.reduce((max, d) => Math.max(max, d.volumenDia), 1);
-  const sumaVolumen = datosGrafica.reduce((acc, d) => acc + d.volumenDia, 0);
-  const promedioVolumen = datosGrafica.length > 0 ? (sumaVolumen / datosGrafica.length) : 0;
-
-  //INTEGRACIÓN: En lugar de calcular el total basándonos solo en lo descargado por el array local,
-  // mostramos el valor real y exacto calculado por tu función en Supabase (fn_total_sesiones_usuario).
-  const totalSesiones = totalSesionesDB || diasAgrupados.length;
   const volumenAcumulado = historySessions.reduce((acc, item) => acc + (parseFloat(item.volumen_total) || 0), 0);
 
   // --- LÓGICA DE PAGINACIÓN ---
@@ -264,8 +221,7 @@ export default function ScreenHistory() {
         <View style={styles.statsGrid}>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>{t("total_days")}</Text>
-            {/* 🛠️ Muestra el número real directo de Supabase */}
-            <Text style={styles.statValue}>{totalSesiones}</Text> 
+            <Text style={styles.statValue}>{diasAgrupados.length}</Text> 
           </View>
           <View style={styles.statCard}>
             <Text style={styles.statLabel}>{t("total_volume")}</Text>
@@ -274,133 +230,25 @@ export default function ScreenHistory() {
         </View>
 
         <Text style={styles.sectionTitle}>{t("weight_per_day")}</Text>
-        <View style={styles.proChartCard}>
-          {datosGrafica.length === 0 ? (
-            <View style={styles.emptyChartState}>
-              <AwesomeIcon name="chart-bell-curve-cumulative" size={40} color="#24282c" />
-              <Text style={styles.emptyChartText}>{t("empty_chart_msg")}</Text>
-            </View>
-          ) : (
-            <>
-            {promedioVolumen > 0 && (
-              <Text style={styles.averageLabel}>{t("daily_average", { value: Math.round(promedioVolumen) })}</Text>
-            )}
-            <View style={styles.chartInnerContainer}>
-              <View style={styles.yAxis}>
-                <Text style={styles.yAxisText}>{Math.round(maxVolumen)}</Text>
-                <Text style={styles.yAxisText}>{Math.round(maxVolumen / 2)}</Text>
-                <Text style={styles.yAxisText}>0</Text>
-              </View>
-              
-              <View style={styles.barsArea}>
-                <View style={styles.gridLineTop} />
-                <View style={styles.gridLineMiddle} />
-                <View style={styles.gridLineBottom} />
-
-                {promedioVolumen > 0 && (
-                  <View style={[styles.averageLine, { bottom: Math.max((promedioVolumen / maxVolumen) * 120, 20) }]} />
-                )}
-
-                <View style={styles.barsWrapper}>
-                  {datosGrafica.map((dia, i) => {
-                    const barHeight = Math.max((dia.volumenDia / maxVolumen) * 120, 5); 
-                    const esMaximo = dia.volumenDia === maxVolumen && maxVolumen > 1; 
-                    
-                    const dateObj = new Date(`${dia.dateStr}T12:00:00`); 
-                    const dayKey = diasIngles[dateObj.getDay()];
-                    const etiquetaDia = dayTranslations[lang][dayKey];
-
-                    return (
-                      <View key={i} style={styles.chartPointContainer}>
-                        <Text style={[styles.volumenTextTop, esMaximo && { color: "#88adff" }]}>
-                          {Math.round(dia.volumenDia)}
-                        </Text>
-                        <View style={[styles.chartBarPro, { height: barHeight }, esMaximo && styles.chartBarMax]} />
-                        <Text style={[styles.chartDate, esMaximo && { color: "#fff" }]} numberOfLines={1}>
-                          {etiquetaDia}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              </View>
-            </View>
-            </>
-          )}
-        </View>
+        <GraficaPeso dias={diasAgrupados} idioma={lang} />
 
         <Text style={styles.sectionTitle}>{t("workout_history_title")}</Text>
         
         {diasVisiblesUI.length === 0 ? (
           <Text style={styles.emptyText}>{t("empty_history_msg")}</Text>
         ) : (
-          diasVisiblesUI.map((diaInfo, index) => {
-            const { dayName, musclesStr } = getDayOfWeekAndMuscles(diaInfo.dateStr, diaInfo.items);
-            return (
-              <View key={index} style={styles.sesionCard}>
-                <View style={styles.sesionHeader}>
-                  <View style={{flexDirection: 'column'}}>
-                    <View style={{flexDirection: 'row', alignItems: 'center'}}>
-                      <AwesomeIcon name="calendar-month" size={16} color="#88adff" />
-                      <Text style={styles.sesionDateText}>{diaInfo.dateStr === "0000-00-00" ? dayName : `${dayName}, ${fechaCorta(diaInfo.dateStr, lang)}`}</Text>
-                    </View>
-                    <Text style={styles.sesionMusclesText}>{musclesStr}</Text>
-                  </View>
-                  <Text style={styles.sesionVolTotal}>{diaInfo.volumenDia} kg</Text>
-                </View>
-                
-                {diaInfo.items.map((item) => (
-                  <View key={item.id} style={styles.historyRow}>
-                    <TouchableOpacity
-                      style={styles.infoBox}
-                      onPress={() => setViendoProgreso(item)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t("see_progress")}: ${nombreEnMayusculas(item)}`}
-                    >
-                      <Text style={styles.exerciseName}>{nombreEnMayusculas(item)}</Text>
-                      <Text style={styles.exerciseDetail}>
-                        {item.series || 0}x{item.repeticiones || 0} • {item.peso_kg || 0} kg 
-                      </Text>
-                      <Text style={styles.verProgreso}>{t("see_progress")}</Text>
-                    </TouchableOpacity>
-                    <View style={styles.ptsBadge}>
-                      <Text style={styles.ptsText}>{t("max_short", { weight: item.pr_calculado_1rm || 0 })}</Text>
-                    </View>
-                    <TouchableOpacity
-                      style={styles.rowAction}
-                      onPress={() => setRegistroEditando(item)}
-                      disabled={borrandoId === item.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t("edit")}: ${nombreEnMayusculas(item)}`}
-                    >
-                      <Ionicons name="pencil-outline" size={18} color="#88adff" />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.rowAction}
-                      onPress={() => confirmarBorrado(item)}
-                      disabled={borrandoId === item.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t("delete")}: ${nombreEnMayusculas(item)}`}
-                    >
-                      {borrandoId === item.id
-                        ? <ActivityIndicator size="small" color="#ff716c" />
-                        : <Ionicons name="trash-outline" size={18} color="#ff716c" />}
-                    </TouchableOpacity>
-                  </View>
-                ))}
-                {rutinas && (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t("save_as_routine")}: ${dayName} ${diaInfo.dateStr}`}
-                    style={styles.comoRutina}
-                    onPress={() => setRutinaEditando({ nombre: "", ejercicios: ejerciciosDeSesion(diaInfo.items) })}
-                  >
-                    <Text style={styles.comoRutinaTexto}>{t("save_as_routine")}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            );
-          })
+          diasVisiblesUI.map((dia) => (
+            <DiaEntrenado
+              key={dia.dateStr}
+              dia={dia}
+              idioma={lang}
+              borrandoId={borrandoId}
+              onVerProgreso={setViendoProgreso}
+              onEditar={setRegistroEditando}
+              onBorrar={confirmarBorrado}
+              onGuardarRutina={rutinas ? () => setRutinaEditando({ nombre: "", ejercicios: ejerciciosDeSesion(dia.items) }) : null}
+            />
+          ))
         )}
 
         {hayMasDias && (
@@ -436,44 +284,11 @@ const styles = StyleSheet.create({
   suggestionTitle: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_600SemiBold", marginBottom: 2 },
   suggestionMainText: { fontSize: 16, fontFamily: "Lexend_700Bold", marginBottom: 2 },
   suggestionSubText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium" },
-  rowAction: { width: 40, height: 44, alignItems: "center", justifyContent: "center" },
   statsGrid: { flexDirection: "row", gap: 12, marginBottom: 25 },
   statCard: { flex: 1, backgroundColor: "#171a1c", padding: 14, borderRadius: 16, borderWidth: 1, borderColor: "#24282c" },
   statLabel: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium" },
   statValue: { color: "#fff", fontSize: 20, fontFamily: "Lexend_700Bold", marginTop: 4 },
   sectionTitle: { color: "#fff", fontSize: 15, fontFamily: "Lexend_700Bold", marginBottom: 15, marginTop: 5 },
-  proChartCard: { backgroundColor: "#171a1c", padding: 16, borderRadius: 16, borderWidth: 1, borderColor: "#24282c", marginBottom: 25 },
-  chartInnerContainer: { flexDirection: "row", height: 160, paddingTop: 10 },
-  yAxis: { justifyContent: "space-between", paddingRight: 10, paddingBottom: 20 },
-  yAxisText: { color: "#aaabad", fontSize: 12, fontFamily: "Manrope_500Medium" },
-  barsArea: { flex: 1, position: "relative" },
-  gridLineTop: { position: "absolute", top: 0, left: 0, right: 0, height: 1, backgroundColor: "#24282c" },
-  gridLineMiddle: { position: "absolute", top: "50%", left: 0, right: 0, height: 1, backgroundColor: "#24282c" },
-  gridLineBottom: { position: "absolute", bottom: 20, left: 0, right: 0, height: 1, backgroundColor: "#24282c" },
-  averageLine: { position: "absolute", left: 0, right: 0, borderBottomWidth: 1, borderColor: "#ff716c", borderStyle: "dashed", zIndex: 1 },
-  averageLabel: { color: "#ff716c", fontSize: 13, fontFamily: "Manrope_600SemiBold", marginBottom: 10 },
-  barsWrapper: { flex: 1, flexDirection: "row", justifyContent: "space-around", alignItems: "flex-end", paddingBottom: 20, zIndex: 2 },
-  chartPointContainer: { alignItems: "center", width: 40 },
-  volumenTextTop: { color: "#aaabad", fontSize: 12, marginBottom: 4, fontFamily: "Lexend_700Bold" },
-  chartBarPro: { width: 14, backgroundColor: "#2a2f35", borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  chartBarMax: { backgroundColor: "#88adff" }, 
-  chartDate: { color: "#aaabad", fontSize: 12, marginTop: 6, position: "absolute", bottom: -18, fontFamily: "Manrope_500Medium" },
-  emptyChartState: { alignItems: "center", padding: 10, justifyContent: 'center', minHeight: 120 },
-  emptyChartText: { color: "#aaabad", fontSize: 13, textAlign: "center", marginTop: 8, fontFamily: "Manrope_400Regular" },
-  sesionCard: { backgroundColor: "#171a1c", borderRadius: 16, padding: 14, marginBottom: 20, borderWidth: 1, borderColor: "#24282c" },
-  sesionHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", paddingBottom: 12, marginBottom: 12, borderBottomWidth: 1, borderBottomColor: "#24282c" },
-  sesionDateText: { color: "#fff", fontSize: 14, fontFamily: "Lexend_700Bold", marginLeft: 8 },
-  sesionMusclesText: { color: "#aaabad", fontSize: 13, fontFamily: "Manrope_500Medium", marginLeft: 24, marginTop: 2 },
-  sesionVolTotal: { color: "#88ff88", fontSize: 13, fontFamily: "Lexend_700Bold", marginTop: 2 },
-  historyRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#0c0e10", padding: 12, borderRadius: 10, marginBottom: 8 },
-  infoBox: { flex: 1, minHeight: 44, justifyContent: "center" },
-  exerciseName: { color: "#fff", fontSize: 13, fontFamily: "Manrope_700Bold" },
-  exerciseDetail: { color: "#aaabad", fontSize: 13, marginTop: 2, fontFamily: "Manrope_400Regular" },
-  verProgreso: { color: "#88adff", fontSize: 13, marginTop: 4, fontFamily: "Manrope_700Bold" },
-  comoRutina: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  comoRutinaTexto: { color: "#88adff", fontSize: 14, fontFamily: "Manrope_700Bold" },
-  ptsBadge: { backgroundColor: "#1a2f2b", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  ptsText: { color: "#88ff88", fontSize: 12, fontFamily: "Lexend_700Bold" },
   emptyText: { color: "#aaabad", textAlign: "center", marginTop: 15, fontFamily: "Manrope_400Regular" },
   
   // --- ESTILOS DEL BOTÓN DE CARGAR MÁS ---

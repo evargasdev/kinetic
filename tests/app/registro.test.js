@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import i18n from '../../app/i18n';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 import RegistrarEntrenamiento from '../../app/tabs/home/registro/RegistrarEntrenamiento';
 import { ultimosDias } from '../../app/utils/fechas';
 import { claveDeRegistro, ejerciciosRecientes, nombreDeRegistro, valorar, zonasDeRegistro } from '../../app/utils/registros';

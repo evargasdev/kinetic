@@ -22,7 +22,7 @@ import { Switch } from "react-native-paper";
 
 import { AuthContext } from "../../context/AuthContext";
 import i18n from "../../i18n";
-import { supabase } from "../../subapaseClient";
+import { supabase } from "../../supabaseClient";
 import { mensajeDeError } from "../../utils/errores";
 
 // ⚡ NUEVO: Interruptor inteligente que lee los permisos reales del teléfono

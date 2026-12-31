@@ -3,7 +3,7 @@ import React, { useContext, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { supabase } from '../../../subapaseClient';
+import { supabase } from '../../../supabaseClient';
 import { errorApp, mensajeDeError } from '../../../utils/errores';
 import { ultimosDias } from '../../../utils/fechas';
 import { elegirDeRegistro } from '../../../utils/registros';

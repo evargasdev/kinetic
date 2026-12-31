@@ -5,9 +5,9 @@ import React, { useCallback, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { AuthContext } from "../../context/AuthContext";
-import { supabase } from "../../subapaseClient";
 import { mensajeDeError } from "../../utils/errores";
 import { fechaLocalISO } from "../../utils/fechas";
+import { cargarRegistros } from "../../utils/historial";
 import { fechaHumana } from "../../utils/progreso";
 import { claveDeRegistro, nombreDeRegistro, redondear, volumenDe } from "../../utils/registros";
 import { diasDeLaSemana, resumenSemana, sugerirZona, textoSugerencia } from "../../utils/resumen";
@@ -32,13 +32,7 @@ export default function ScreenHome() {
     if (!user?.id) return;
     setError(null);
     try {
-      const { data, error: fallo } = await supabase
-        .from("registro_progreso")
-        .select("*")
-        .eq("usuario_id", user.id)
-        .order("fecha", { ascending: false });
-      if (fallo) throw fallo;
-      setRegistros(data ?? []);
+      setRegistros(await cargarRegistros(user.id));
     } catch (fallo) {
       setError(fallo);
     }

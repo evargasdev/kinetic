@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { Alert } from 'react-native';
 import i18n from '../../app/i18n';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 import Login from '../../app/tabs/account/ScreenLogin';
 import { errorApp, mensajeDeError } from '../../app/utils/errores';
 

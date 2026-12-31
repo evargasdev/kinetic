@@ -1,4 +1,4 @@
-import { supabase } from '../subapaseClient';
+import { supabase } from '../supabaseClient';
 import { errorApp } from './errores';
 
 const ERROR_CUENTA_PROPIA = 'No puedes modificar tu propia cuenta de administrador';

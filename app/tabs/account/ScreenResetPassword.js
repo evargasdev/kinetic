@@ -17,7 +17,7 @@ import {
 import { TextInput } from 'react-native-paper';
 
 import { AuthContext } from '../../context/AuthContext';
-import { supabase } from '../../subapaseClient';
+import { supabase } from '../../supabaseClient';
 import { mensajeDeError } from '../../utils/errores';
 
 const parseParamsFromUrl = async () => {

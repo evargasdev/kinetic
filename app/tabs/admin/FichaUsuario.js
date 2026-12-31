@@ -2,7 +2,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { supabase } from "../../subapaseClient";
+import { supabase } from "../../supabaseClient";
 import { ROLES, invocarAdmin } from "../../utils/admin";
 import { mensajeDeError } from "../../utils/errores";
 import Avatar from "./Avatar";

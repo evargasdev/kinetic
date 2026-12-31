@@ -1,4 +1,4 @@
-import { supabase } from '../subapaseClient';
+import { supabase } from '../supabaseClient';
 import { errorApp } from './errores';
 import { claveDeRegistro, elegirDeRegistro } from './registros';
 

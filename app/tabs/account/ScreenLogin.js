@@ -13,7 +13,7 @@ import {
     View
 } from "react-native";
 import { TextInput } from "react-native-paper";
-import { supabase } from "../../subapaseClient";
+import { supabase } from "../../supabaseClient";
 import { mensajeDeError } from "../../utils/errores";
 
 export default function LoginScreen({ navigation }) {

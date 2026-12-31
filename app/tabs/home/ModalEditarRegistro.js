@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { supabase } from "../../subapaseClient";
+import { supabase } from "../../supabaseClient";
 import { errorApp, mensajeDeError } from "../../utils/errores";
 import { leerSerie } from "../../utils/entrenamiento";
 

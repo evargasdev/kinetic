@@ -1,6 +1,6 @@
 import { decode } from 'base64-arraybuffer';
 import * as FileSystem from 'expo-file-system/legacy';
-import { supabase } from '../subapaseClient';
+import { supabase } from '../supabaseClient';
 import { errorApp } from './errores';
 
 // Mismos límites que el bucket "avatars" (supabase/migrations/*_limitar_avatares.sql)

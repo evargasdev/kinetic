@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { AuthContext } from '../../context/AuthContext';
-import { supabase } from '../../subapaseClient';
+import { supabase } from '../../supabaseClient';
 import { mensajeDeError } from '../../utils/errores';
 
 export default function ScreenEditProfile() {

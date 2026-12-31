@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 import ScreenHome from '../../app/tabs/home/ScreenHome';
 import { fechaLocalISO } from '../../app/utils/fechas';
 import { fechaHumana } from '../../app/utils/progreso';
@@ -24,7 +24,7 @@ beforeEach(() => {
   datos = { registro_progreso: { data: [], error: null }, rutinas: { data: [], error: null } };
   supabase.from = (tabla) => {
     const q = {};
-    for (const m of ['select', 'eq', 'order']) q[m] = () => q;
+    for (const m of ['select', 'eq', 'order', 'range']) q[m] = () => q;
     q.then = (ok, mal) => Promise.resolve(datos[tabla]).then(ok, mal);
     return q;
   };

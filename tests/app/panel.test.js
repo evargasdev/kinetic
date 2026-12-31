@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 import Admin from '../../app/tabs/admin/ScreenAdmin';
 import { contarUsuarios, filtrarUsuarios } from '../../app/utils/admin';
 

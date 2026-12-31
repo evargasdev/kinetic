@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Alert } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 import ScreenHistory from '../../app/tabs/home/ScreenHistory';
 import { escala, medidasDe, progresoDe } from '../../app/utils/progreso';
 import { claveDeRegistro } from '../../app/utils/registros';
@@ -36,7 +36,7 @@ const consulta = (tabla) => {
     return { data: escritura.tipo === 'delete' ? [{ id: 'ru1' }] : { id: escritura.id ?? 'nueva', ...escritura.datos }, error: null };
   };
   const q = {};
-  for (const m of ['select', 'order', 'single', 'maybeSingle']) q[m] = () => q;
+  for (const m of ['select', 'order', 'range', 'single', 'maybeSingle']) q[m] = () => q;
   q.eq = (campo, valor) => { if (escritura && campo === 'id') escritura.id = valor; return q; };
   for (const tipo of ['insert', 'update', 'delete']) {
     q[tipo] = (datos) => { escritura = { tabla, tipo, datos }; escrituras.push(escritura); return q; };
@@ -50,7 +50,6 @@ beforeEach(() => {
   escrituras = [];
   fallo = null;
   supabase.from = consulta;
-  supabase.rpc = async () => ({ data: 2, error: null });
   supabase.auth = { getUser: async () => ({ data: { user: { id: 'u1' } } }) };
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });

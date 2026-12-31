@@ -6,7 +6,7 @@ import * as Notifications from 'expo-notifications';
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Platform } from 'react-native';
 import i18n from "../i18n";
-import { supabase } from "../subapaseClient";
+import { supabase } from "../supabaseClient";
 import { cambiarAvatar } from "../utils/avatar";
 import { errorApp } from "../utils/errores";
 

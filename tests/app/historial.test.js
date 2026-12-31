@@ -3,7 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import ScreenHistory from '../../app/tabs/home/ScreenHistory';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 
 const REGISTRO = {
   id: 'r1', usuario_id: 'u1', nombre_ejercicio: 'Ejercicio Uno', fecha: '2026-01-05',
@@ -18,7 +18,7 @@ let llamadas;
 const consulta = (tabla) => {
   let operacion = 'select';
   const q = {};
-  for (const metodo of ['select', 'eq', 'order', 'maybeSingle']) {
+  for (const metodo of ['select', 'eq', 'order', 'range', 'maybeSingle']) {
     q[metodo] = (...args) => { llamadas.push([metodo, ...args]); return q; };
   }
   for (const metodo of ['update', 'delete']) {
@@ -47,7 +47,6 @@ beforeEach(() => {
   };
   supabase.auth = { getUser: async () => ({ data: { user: { id: 'u1' } } }) };
   supabase.from = consulta;
-  supabase.rpc = async () => ({ data: 0, error: null });
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
 

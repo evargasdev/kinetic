@@ -1,6 +1,6 @@
 /* eslint-env jest */
 import * as FileSystem from 'expo-file-system/legacy';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 import { cambiarAvatar, MAX_BYTES, rutaDeAvatar } from '../../app/utils/avatar';
 
 jest.mock('expo-file-system/legacy', () => ({ readAsStringAsync: jest.fn() }));

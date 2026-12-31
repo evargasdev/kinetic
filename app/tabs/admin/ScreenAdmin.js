@@ -1,4 +1,3 @@
-import Ionicons from "@react-native-vector-icons/ionicons";
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
@@ -6,9 +5,10 @@ import { Searchbar } from "react-native-paper";
 import { AuthContext } from "../../context/AuthContext";
 import { FILTROS, contarUsuarios, filtrarUsuarios, invocarAdmin } from "../../utils/admin";
 import { mensajeDeError } from "../../utils/errores";
-import Avatar from "./Avatar";
 import Confirmacion from "./Confirmacion";
+import Contador from "./Contador";
 import FichaUsuario from "./FichaUsuario";
+import FilaUsuario from "./FilaUsuario";
 
 export default function ScreenAdmin() {
   const { t } = useTranslation();
@@ -59,54 +59,15 @@ export default function ScreenAdmin() {
   const visibles = useMemo(() => filtrarUsuarios(usuarios ?? [], filtro, busqueda), [usuarios, filtro, busqueda]);
   const seleccionado = usuarios?.find((u) => u.id === abierto);
 
-  const renderUsuario = ({ item }) => {
-    const nombre = item.nombre || t("adm_no_name");
-    const correo = item.email || t("adm_no_email");
-    const rol = item.role || "user";
-    const suspendida = item.active === false;
-    const etiquetas = [
-      item.userId === user?.id && t("adm_you"),
-      suspendida && t("adm_suspended"),
-      rol !== "user" && t(`role_${rol}`),
-    ].filter(Boolean);
-
-    return (
-      <TouchableOpacity
-        style={styles.fila}
-        onPress={() => { setAviso(null); setAbierto(item.id); }}
-        accessibilityRole="button"
-        accessibilityLabel={[nombre, correo, ...etiquetas].join(", ")}
-      >
-        <Avatar usuario={item} />
-        <View style={styles.filaDatos}>
-          <Text style={styles.nombre} numberOfLines={1}>{nombre}</Text>
-          <Text style={styles.correo} numberOfLines={1}>{correo}</Text>
-          {etiquetas.length > 0 && (
-            <Text style={[styles.etiquetas, suspendida && styles.suspendida]}>{etiquetas.join(" · ")}</Text>
-          )}
-        </View>
-        <Ionicons name="chevron-forward" size={18} color="#aaabad" />
-      </TouchableOpacity>
-    );
-  };
-
-  const contador = (clave) => {
-    const activo = filtro === clave;
-    const total = usuarios ? cuentas[clave] : "–";
-    return (
-      <TouchableOpacity
-        key={clave}
-        style={[styles.contador, activo && styles.contadorActivo]}
-        onPress={() => setFiltro(clave)}
-        accessibilityRole="button"
-        accessibilityLabel={`${t(`adm_filter_${clave}`)}: ${total}`}
-        accessibilityState={{ selected: activo }}
-      >
-        <Text style={[styles.contadorNumero, activo && styles.textoActivo]}>{total}</Text>
-        <Text style={[styles.contadorTexto, activo && styles.textoActivo]} numberOfLines={1}>{t(`adm_filter_${clave}`)}</Text>
-      </TouchableOpacity>
-    );
-  };
+  const contador = (clave) => (
+    <Contador
+      key={clave}
+      texto={t(`adm_filter_${clave}`)}
+      total={usuarios ? cuentas[clave] : "–"}
+      activo={filtro === clave}
+      onPress={() => setFiltro(clave)}
+    />
+  );
 
   const vacio = () => {
     if (error) return null; // el error ya se explica arriba
@@ -163,7 +124,9 @@ export default function ScreenAdmin() {
             style={styles.lista}
             data={visibles}
             keyExtractor={(item) => String(item.id)}
-            renderItem={renderUsuario}
+            renderItem={({ item }) => (
+              <FilaUsuario usuario={item} esPropia={item.userId === user?.id} onPress={() => { setAviso(null); setAbierto(item.id); }} />
+            )}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listaContenido}
             keyboardShouldPersistTaps="handled"
@@ -199,11 +162,6 @@ const styles = StyleSheet.create({
   titulo: { color: "#ffffff", fontSize: 26, fontFamily: "Lexend_800ExtraBold", marginBottom: 14 },
 
   contadores: { flexDirection: "row", gap: 8, marginBottom: 8 },
-  contador: { flex: 1, minHeight: 58, justifyContent: "center", paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: "#171a1c", borderWidth: 1, borderColor: "#24282c" },
-  contadorActivo: { backgroundColor: "#88adff", borderColor: "#88adff" },
-  contadorNumero: { color: "#ffffff", fontSize: 19, lineHeight: 24, fontFamily: "Lexend_700Bold" },
-  contadorTexto: { color: "#aaabad", fontSize: 14, fontFamily: "Manrope_600SemiBold" },
-  textoActivo: { color: "#0c0e10" },
 
   buscador: { backgroundColor: "#24282c", borderRadius: 12, height: 50, marginTop: 6, marginBottom: 12 },
   buscadorTexto: { color: "#ffffff", minHeight: 0, fontFamily: "Manrope_500Medium" },
@@ -217,11 +175,5 @@ const styles = StyleSheet.create({
 
   lista: { flex: 1 },
   listaContenido: { paddingBottom: 120 },
-  fila: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 68, paddingVertical: 10, borderBottomWidth: 1, borderColor: "#24282c" },
-  filaDatos: { flex: 1 },
-  nombre: { color: "#ffffff", fontSize: 16, fontFamily: "Lexend_700Bold" },
-  correo: { color: "#aaabad", fontSize: 14, fontFamily: "Manrope_500Medium", marginTop: 1 },
-  etiquetas: { color: "#88adff", fontSize: 13, fontFamily: "Manrope_700Bold", marginTop: 2 },
-  suspendida: { color: "#ffb86c" },
   vacio: { color: "#aaabad", fontSize: 15, textAlign: "center", marginTop: 40, fontFamily: "Manrope_500Medium" },
 });

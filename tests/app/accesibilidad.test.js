@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
 import i18n from '../../app/i18n';
-import { supabase } from '../../app/subapaseClient';
+import { supabase } from '../../app/supabaseClient';
 import EditProfile from '../../app/tabs/account/ScreenEditProfile';
 import Login from '../../app/tabs/account/ScreenLogin';
 import ResetPassword from '../../app/tabs/account/ScreenResetPassword';
@@ -38,9 +38,8 @@ const EJERCICIO = { id: 'Press', exerciseId: 'Press', name: 'press', primaryMusc
 
 beforeEach(async () => {
   jest.useFakeTimers();
-  const consulta = { select: () => consulta, eq: () => consulta, order: async () => ({ data: [FILA], error: null }) };
+  const consulta = { select: () => consulta, eq: () => consulta, order: () => consulta, range: async () => ({ data: [FILA], error: null }) };
   supabase.from = (tabla) => (tabla === 'rutinas' ? { select: () => ({ order: async () => ({ data: [RUTINA], error: null }) }) } : consulta);
-  supabase.rpc = async () => ({ data: 0, error: null });
   supabase.auth = { getUser: async () => ({ data: { user: { id: 'u1' } } }) };
   supabase.functions = { invoke: async () => ({ data: { users: [{ id: '1', userId: 'u2', nombre: 'Beto', email: 'b@b.c', role: 'user', active: true }] }, error: null }) };
   global.fetch = async (url) => ({ ok: true, status: 200, json: async () => (url.includes('translate') ? [[['press']]] : url.includes('exercisedb') ? { data: [EJERCICIO] } : [EJERCICIO]) });

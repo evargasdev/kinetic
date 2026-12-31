@@ -5,7 +5,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'es' }] }));
 
 // Ninguna prueba debe hablar con Supabase
-jest.mock('../../app/subapaseClient', () => ({ supabase: {} }));
+jest.mock('../../app/supabaseClient', () => ({ supabase: {} }));
 
 // Sin módulos nativos: los iconos no se dibujan y no hay enlaces de entrada
 for (const familia of ['ionicons', 'material-icons', 'material-design-icons']) {
