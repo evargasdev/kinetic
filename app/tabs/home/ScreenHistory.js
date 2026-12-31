@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 140 }, 
   loadingContainer: { flex: 1, backgroundColor: "#0c0e10", justifyContent: "center", alignItems: "center" },
   loadingText: { color: "#aaabad", marginTop: 12, fontFamily: "Manrope_500Medium" },
-  header: { marginTop: 60, marginBottom: 15 },
+  header: { marginTop: 20, marginBottom: 15 },
   headerTitle: { color: "#fff", fontSize: 24, fontFamily: "Lexend_700Bold" },
   headerSubtitle: { color: "#aaabad", fontSize: 14, fontFamily: "Manrope_400Regular" },
   primaryLogBtn: { backgroundColor: "#88adff", flexDirection: "row", justifyContent: "center", alignItems: "center", padding: 14, borderRadius: 12, gap: 8, marginBottom: 15 },
