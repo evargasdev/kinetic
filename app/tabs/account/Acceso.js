@@ -1,13 +1,17 @@
 import Ionicons from '@react-native-vector-icons/ionicons';
-import { useContext, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import LogoGoogle from '../../componentes/LogoGoogle';
+import { AuthContext } from '../../context/AuthContext';
 import { supabase } from '../../supabaseClient';
 import { errorApp, mensajeDeError } from '../../utils/errores';
+import { VUELTA, entrarConGoogle, hayGoogle } from '../../utils/google';
 
 const SIN_MARGEN = { top: 0, bottom: 0 };
 const MINIMO = 6;
+const ESPERA_ENLACE = 1500;
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Crear cuenta o iniciar sesión, encima de lo que se estaba haciendo.
@@ -22,9 +26,48 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState(null); // { campo, texto, yaExiste }
   const [aviso, setAviso] = useState(null);
+  const [google, setGoogle] = useState(false);
   const campoClave = useRef(null);
+  const { user } = useContext(AuthContext);
 
   const email = correo.trim().toLowerCase();
+
+  // La sesión puede abrirse aquí o fuera (enlace del correo, Google): se avisa una sola vez
+  const avisado = useRef(false);
+  const alListo = useRef(onListo);
+  alListo.current = onListo;
+  const listo = () => {
+    if (avisado.current) return;
+    avisado.current = true;
+    alListo.current?.();
+  };
+  const haySesion = Boolean(user);
+  const sesionInicial = useRef(haySesion);
+  useEffect(() => { if (haySesion && !sesionInicial.current) listo(); }, [haySesion]);
+
+  useEffect(() => {
+    let montado = true;
+    hayGoogle().then((hay) => { if (montado) setGoogle(hay); });
+    return () => { montado = false; };
+  }, []);
+
+  // Al volver del correo se entra solo, aunque el enlace se abriera en otro sitio.
+  // Se espera un poco por si el propio enlace ya trae la sesión.
+  useEffect(() => {
+    if (modo !== 'confirmar') return undefined;
+    let reloj;
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      clearTimeout(reloj);
+      if (estado !== 'active') return;
+      reloj = setTimeout(async () => {
+        if (avisado.current) return;
+        const { error: fallo } = await supabase.auth.signInWithPassword({ email, password: clave }).catch((e) => ({ error: e }));
+        if (!fallo) listo(); // sin confirmar todavía: se sigue esperando, sin molestar
+      }, ESPERA_ENLACE);
+    });
+    return () => { clearTimeout(reloj); suscripcion.remove(); };
+  }, [modo, email, clave]);
+
   const cambiarModo = (nuevo) => { setModo(nuevo); setError(null); setAviso(null); };
 
   const intentar = async (accion) => {
@@ -51,17 +94,17 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
   const entrar = () => intentar(async () => {
     const { error: fallo } = await supabase.auth.signInWithPassword({ email, password: clave });
     if (fallo) throw fallo;
-    onListo();
+    listo();
   });
 
   const crear = () => intentar(async () => {
     const { data, error: fallo } = await supabase.auth.signUp({
-      email, password: clave, options: { data: { nombre: email.split('@')[0] } },
+      email, password: clave, options: { data: { nombre: email.split('@')[0] }, emailRedirectTo: VUELTA },
     });
     if (fallo) throw fallo;
     // Supabase no da error si el correo ya está registrado: devuelve identities vacío
     if (data.user?.identities?.length === 0) throw errorApp('email_taken_msg');
-    if (data.session) onListo();
+    if (data.session) listo();
     else setModo('confirmar');
   });
 
@@ -79,8 +122,10 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
     setAviso(t('access_reset_sent', { email }));
   });
 
+  const conGoogle = () => intentar(entrarConGoogle);
+
   const reenviar = () => intentar(async () => {
-    const { error: fallo } = await supabase.auth.resend({ type: 'signup', email });
+    const { error: fallo } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: VUELTA } });
     if (fallo) throw fallo;
     setAviso(t('access_resent'));
   });
@@ -101,6 +146,16 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
           {t(guardando ? 'access_save_title' : creando ? 'access_create_title' : 'access_login_title')}
         </Text>
         <Text style={styles.texto}>{t(guardando ? 'access_save_text' : creando ? 'access_create_text' : 'access_login_text')}</Text>
+
+        {google && (
+          <>
+            <TouchableOpacity accessibilityRole="button" style={[styles.google, ocupado && styles.ocupado]} onPress={conGoogle} disabled={ocupado}>
+              <LogoGoogle />
+              <Text style={styles.googleTexto}>{t('access_google')}</Text>
+            </TouchableOpacity>
+            <Text style={styles.separador}>{t('access_or_email')}</Text>
+          </>
+        )}
 
         <Text style={styles.etiqueta}>{t('email_label')}</Text>
         <TextInput
@@ -165,9 +220,9 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
       <Text style={styles.titulo} accessibilityRole="header">{t('access_confirm_title')}</Text>
       <Text style={styles.texto}>{t('access_confirm_text', { email })}</Text>
       {mensajes}
-      <Principal texto={t(ocupado ? 'access_entering' : 'access_confirmed')} onPress={entrar} ocupado={ocupado} />
-      <Enlace centrado texto={t('access_resend')} onPress={reenviar} />
-      <Enlace centrado texto={t('access_other_email')} onPress={() => cambiarModo('crear')} />
+      <Enlace texto={t('access_resend')} onPress={reenviar} />
+      <Enlace texto={t('access_other_device')} onPress={entrar} />
+      <Enlace texto={t('access_other_email')} onPress={() => cambiarModo('crear')} />
     </>
   );
 
@@ -221,6 +276,9 @@ const styles = StyleSheet.create({
   pista: { color: '#aaabad', fontFamily: 'Manrope_500Medium', fontSize: 14, marginTop: 8 },
   error: { color: '#ff8f8b', fontFamily: 'Manrope_600SemiBold', fontSize: 15, lineHeight: 21, marginTop: 14 },
   aviso: { color: '#eeeef0', fontFamily: 'Manrope_600SemiBold', fontSize: 15, lineHeight: 21, marginTop: 14 },
+  google: { flexDirection: 'row', gap: 12, minHeight: 56, borderRadius: 14, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, marginTop: 16 },
+  googleTexto: { color: '#0c0e10', fontFamily: 'Manrope_700Bold', fontSize: 16 },
+  separador: { color: '#aaabad', fontFamily: 'Manrope_600SemiBold', fontSize: 14, textAlign: 'center', marginTop: 16 },
   principal: { minHeight: 56, borderRadius: 14, backgroundColor: '#88adff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14, marginTop: 20, marginBottom: 6 },
   ocupado: { opacity: 0.6 },
   principalTexto: { color: '#0c0e10', fontFamily: 'Lexend_700Bold', fontSize: 17, textAlign: 'center' },

@@ -39,3 +39,11 @@ Interfaz Intuitiva: Diseño enfocado en la experiencia del usuario (UX) durante 
 3. Crear una Release en GitHub con la etiqueta `vX.Y.Z` y el archivo `kinetic.apk`. La app avisa en Inicio a quien tenga una versión anterior.
 
 Las variables `EXPO_PUBLIC_*` de las actualizaciones salen del entorno `preview` de EAS, no del `.env` local. Si cambian, actualizarlas en los dos sitios.
+
+## Entrar con Google
+
+El botón aparece solo cuando Google está activado en Supabase; no hace falta otro APK.
+
+1. En Google Cloud, crear un cliente OAuth de tipo **Aplicación web** con esta URI de redirección: `https://vitpsypupghnknddmbjs.supabase.co/auth/v1/callback`.
+2. Publicar la pantalla de consentimiento (en modo prueba solo entran los correos de la lista).
+3. En Supabase, **Authentication > Providers > Google**: activarlo y pegar el ID y el secreto del cliente. El secreto no va en el repositorio.

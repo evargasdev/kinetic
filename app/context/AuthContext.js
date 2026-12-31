@@ -143,13 +143,20 @@ export const AuthProvider = ({ children }) => {
       const refreshToken = url.match(/refresh_token=([^&]+)/)?.[1];
       const code = Linking.parse(url).queryParams?.code;
 
+      // Enlace del correo ya usado o caducado (cancelar en Google también da error, pero no hay que avisar)
+      if (url.includes('error_code=otp_expired') && !url.includes('reset-password')) {
+        Alert.alert(i18n.t("link_used"), i18n.t("link_used_msg"));
+        return;
+      }
+
       if (type === 'recovery' || url.includes("reset-password")) {
         setNeedsPasswordReset(true);
       }
 
       try {
         if (accessToken && refreshToken) {
-          await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+          if (error) throw error;
         } else if (code) {
           await supabase.auth.exchangeCodeForSession(code);
         }

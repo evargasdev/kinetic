@@ -12,6 +12,7 @@ for (const familia of ['ionicons', 'material-icons', 'material-design-icons']) {
   jest.doMock(`@react-native-vector-icons/${familia}`, () => ({ __esModule: true, default: () => null }));
 }
 jest.mock('expo-linking', () => ({
+  __esModule: true, // una sola copia, para poder espiarla
   createURL: (ruta) => `kinetic://${ruta}`,
   getInitialURL: async () => null,
   parse: () => ({}),

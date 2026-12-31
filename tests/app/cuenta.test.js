@@ -3,8 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
-import { Alert } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { Alert, AppState } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext, AuthProvider } from '../../app/context/AuthContext';
 import '../../app/i18n';
@@ -14,6 +16,8 @@ import RegistrarEntrenamiento from '../../app/tabs/home/registro/RegistrarEntren
 import catalogo from '../../assets/data/ejercicios.json';
 
 jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })) }));
+
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 
 const DIA = 24 * 60 * 60 * 1000;
 const asentar = (ms = 1500) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
@@ -75,26 +79,92 @@ describe('sin cuenta', () => {
 describe('guardar un ejercicio sin cuenta', () => {
   const PRESS = catalogo.find((e) => e.en.toLowerCase() === 'barbell bench press');
   const previo = { id: 'r1', ejercicio_api_id: PRESS.id, nombre_ejercicio: PRESS.en, fecha: '2025-01-05', series: 3, repeticiones: 10, peso_kg: 60, pr_calculado_1rm: 80 };
+  const app = (user) => (
+    <PaperProvider><AuthContext.Provider value={{ user }}><RegistrarEntrenamiento registros={[previo]} onGuardado={jest.fn()} onCerrar={jest.fn()} /></AuthContext.Provider></PaperProvider>
+  );
+  // Lo que pasa cuando AuthContext recibe la sesión desde un enlace
+  const llegaSesion = async () => { sesion = { id: 'u1' }; screen.rerender(app({ id: 'u1' })); await asentar(); };
+  const volverALaApp = async () => {
+    const avisar = AppState.addEventListener.mock.calls.filter(([tipo]) => tipo === 'change').at(-1)[1];
+    await act(async () => { avisar('active'); });
+    await asentar(2000);
+  };
+  beforeEach(() => jest.spyOn(AppState, 'addEventListener').mockImplementation(() => ({ remove() {} })));
+
   const elegirYGuardar = async () => {
-    render(<PaperProvider><RegistrarEntrenamiento registros={[previo]} onGuardado={jest.fn()} onCerrar={jest.fn()} /></PaperProvider>);
+    render(app(null));
     await pulsar(/^Press de banca con barra/);
     await pulsar(/^Guardar/);
   };
   const rellenar = () => { escribir('Correo electrónico', ' Ana@Correo.com '); escribir('Contraseña', 'secreta1'); };
 
-  test('pide la cuenta, espera la confirmación del correo y guarda la misma serie', async () => {
+  test('pide la cuenta y, al abrir el enlace del correo, guarda la misma serie sin pulsar nada', async () => {
     await elegirYGuardar();
     expect(screen.getByText('Un paso para guardarlo')).toBeTruthy();
     expect(insertados).toEqual([]);
     rellenar();
     await pulsar('Crear cuenta');
-    expect(llamadas[0]).toEqual(['signUp', { email: 'ana@correo.com', password: 'secreta1', options: { data: { nombre: 'ana' } } }]);
+    expect(llamadas[0]).toEqual(['signUp', { email: 'ana@correo.com', password: 'secreta1', options: { data: { nombre: 'ana' }, emailRedirectTo: 'kinetic://cuenta' } }]);
     expect(screen.getByText(/Enviamos un enlace a ana@correo.com/)).toBeTruthy();
-    await pulsar('Ya lo confirmé');
+    await llegaSesion();
     expect(insertados).toHaveLength(1);
     expect(insertados[0]).toMatchObject({ usuario_id: 'u1', ejercicio_api_id: PRESS.id, peso_kg: 60, repeticiones: 10, series: 3 });
     expect(screen.queryByText('Confirma tu correo')).toBeNull();
     expect(screen.getByText('Guardado')).toBeTruthy();
+  });
+
+  test('si se confirma en otro sitio, al volver a la app entra solo y guarda una vez', async () => {
+    let confirmado = false;
+    const entrar = supabase.auth.signInWithPassword;
+    supabase.auth.signInWithPassword = async (datos) => (confirmado ? entrar(datos) : { error: new AuthApiError('x', 400, 'email_not_confirmed') });
+    await elegirYGuardar();
+    rellenar();
+    await pulsar('Crear cuenta');
+    await volverALaApp();
+    expect(screen.getByText('Confirma tu correo')).toBeTruthy();
+    expect(insertados).toEqual([]);
+    confirmado = true;
+    await volverALaApp();
+    await llegaSesion();
+    expect(insertados).toHaveLength(1);
+  });
+
+  describe('con Google', () => {
+    const fetchOriginal = global.fetch;
+    const activar = (google) => { global.fetch = async () => ({ ok: true, json: async () => ({ external: { google } }) }); };
+    beforeEach(() => {
+      activar(true);
+      supabase.auth.signInWithOAuth = async (datos) => { llamadas.push(['google', datos]); return { data: { url: 'https://google' }, error: null }; };
+    });
+    afterEach(() => { global.fetch = fetchOriginal; });
+
+    test('entra y guarda la serie al volver', async () => {
+      WebBrowser.openAuthSessionAsync.mockResolvedValue({ type: 'success' });
+      await elegirYGuardar();
+      await pulsar('Continuar con Google');
+      expect(llamadas[0]).toMatchObject(['google', { provider: 'google', options: { redirectTo: 'kinetic://cuenta', skipBrowserRedirect: true } }]);
+      expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith('https://google', 'kinetic://cuenta');
+      await llegaSesion();
+      expect(insertados).toHaveLength(1);
+    });
+
+    test('cerrar Google sin elegir cuenta deja todo como estaba', async () => {
+      WebBrowser.openAuthSessionAsync.mockResolvedValue({ type: 'dismiss' });
+      await elegirYGuardar();
+      await pulsar('Continuar con Google');
+      expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeEnabled();
+      expect(insertados).toEqual([]);
+    });
+
+    test('el botón no sale si Google no está activado en Supabase, o sin red', async () => {
+      activar(false);
+      await elegirYGuardar();
+      expect(screen.queryByText('Continuar con Google')).toBeNull();
+      screen.unmount();
+      global.fetch = async () => { throw new Error('sin red'); };
+      await elegirYGuardar();
+      expect(screen.queryByText('Continuar con Google')).toBeNull();
+    });
   });
 
   test('si el correo ya existe, ofrece entrar sin volver a escribirlo', async () => {
@@ -139,9 +209,31 @@ describe('guardar un ejercicio sin cuenta', () => {
     await pulsar('Ya tengo cuenta');
     await pulsar('Iniciar sesión');
     expect(screen.getByText('Confirma tu correo')).toBeTruthy();
-    await pulsar('Ya lo confirmé');
+    await pulsar('Lo abrí en otro dispositivo');
     expect(screen.getByText('Confirma tu correo')).toBeTruthy();
     expect(Alert.alert).not.toHaveBeenCalled();
+  });
+});
+
+describe('enlaces de Supabase', () => {
+  const abrirEnlace = async (url) => {
+    supabase.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
+    supabase.auth.setSession = jest.fn(async () => ({ error: null }));
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(url);
+    render(<AuthProvider>{null}</AuthProvider>);
+    await asentar(50);
+  };
+
+  test('el de confirmar el correo, y la vuelta de Google, abren la sesión', async () => {
+    await abrirEnlace('kinetic://cuenta#access_token=aaa.b-b_b.ccc&expires_in=3600&refresh_token=rrr&token_type=bearer&type=signup');
+    expect(supabase.auth.setSession).toHaveBeenCalledWith({ access_token: 'aaa.b-b_b.ccc', refresh_token: 'rrr' });
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  test('uno ya usado lo explica', async () => {
+    await abrirEnlace('kinetic://cuenta#error=access_denied&error_code=otp_expired&error_description=x');
+    expect(Alert.alert).toHaveBeenCalledWith('Ese enlace ya no sirve', expect.any(String));
+    expect(supabase.auth.setSession).not.toHaveBeenCalled();
   });
 });
 
