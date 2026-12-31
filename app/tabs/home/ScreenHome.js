@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import AvisoMejoras from "../../componentes/AvisoMejoras";
 import AvisoVersion from "../../componentes/AvisoVersion";
 import { AuthContext } from "../../context/AuthContext";
 import { mensajeDeError } from "../../utils/errores";
@@ -106,6 +107,7 @@ export default function ScreenHome() {
         </View>
 
         <AvisoVersion />
+        <AvisoMejoras />
         <Maximo registros={registros} idioma={idioma} onPress={() => navigation.navigate("ScreenCalculator")} />
         {contenido()}
       </ScrollView>

@@ -125,6 +125,11 @@ const resources = {
             session_closed: "Cerramos tu sesión",
             session_closed_msg: "Llevabas más de 30 días sin entrar. Inicia sesión de nuevo: tus datos siguen guardados.",
 
+            improve_title: "Kinetic tiene mejoras",
+            improve_text: "Ya están descargadas. Se aplican en un momento y no pierdes nada.",
+            improve_apply: "Aplicar ahora",
+            improve_applying: "Aplicando...",
+            improve_error: "No se pudieron aplicar. Cierra Kinetic y vuelve a abrirla.",
             update_title: "Hay una versión nueva de Kinetic",
             update_text: "Descarga la {{version}} e instálala encima. Tus datos no se pierden.",
             update_download: "Descargar",
@@ -578,6 +583,11 @@ const resources = {
             session_closed: "We signed you out",
             session_closed_msg: "You hadn't opened the app in over 30 days. Sign in again: your data is still saved.",
 
+            improve_title: "Kinetic has improvements",
+            improve_text: "They are already downloaded. Applying them takes a moment and you won't lose anything.",
+            improve_apply: "Apply now",
+            improve_applying: "Applying...",
+            improve_error: "They couldn't be applied. Close Kinetic and open it again.",
             update_title: "A new version of Kinetic is available",
             update_text: "Download {{version}} and install it over this one. You won't lose your data.",
             update_download: "Download",
