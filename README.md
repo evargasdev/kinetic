@@ -47,3 +47,4 @@ El botón aparece solo cuando Google está activado en Supabase; no hace falta o
 1. En Google Cloud, crear un cliente OAuth de tipo **Aplicación web** con esta URI de redirección: `https://vitpsypupghnknddmbjs.supabase.co/auth/v1/callback`.
 2. Publicar la pantalla de consentimiento (en modo prueba solo entran los correos de la lista).
 3. En Supabase, **Authentication > Providers > Google**: activarlo y pegar el ID y el secreto del cliente. El secreto no va en el repositorio.
+4. En el mismo proyecto de Google Cloud, crear otro cliente de tipo **Android** con el paquete `com.kinetic` y la huella SHA-1 de la firma (`eas credentials`). Con él se elige la cuenta en el teléfono; sin él se abre el navegador. Al publicar en Google Play hay que añadir un cliente más con la huella de Play.

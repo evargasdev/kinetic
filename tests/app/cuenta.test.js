@@ -1,6 +1,7 @@
 /* eslint-env jest */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
@@ -9,7 +10,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Alert, AppState } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext, AuthProvider } from '../../app/context/AuthContext';
-import '../../app/i18n';
+import i18n from '../../app/i18n';
 import { MyNavigation } from '../../app/MyNav';
 import { supabase } from '../../app/supabaseClient';
 import RegistrarEntrenamiento from '../../app/tabs/home/registro/RegistrarEntrenamiento';
@@ -17,6 +18,9 @@ import catalogo from '../../assets/data/ejercicios.json';
 
 jest.mock('expo-location', () => ({ requestForegroundPermissionsAsync: jest.fn(async () => ({ status: 'denied' })) }));
 
+jest.mock('@react-native-google-signin/google-signin', () => ({
+  GoogleSignin: { configure: jest.fn(), hasPlayServices: jest.fn(), signOut: jest.fn(), signIn: jest.fn() },
+}));
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -134,26 +138,47 @@ describe('guardar un ejercicio sin cuenta', () => {
     const activar = (google) => { global.fetch = async () => ({ ok: true, json: async () => ({ external: { google } }) }); };
     beforeEach(() => {
       activar(true);
+      WebBrowser.openAuthSessionAsync.mockReset();
+      supabase.auth.signInWithIdToken = async (datos) => { llamadas.push(['token', datos]); return { error: null }; };
       supabase.auth.signInWithOAuth = async (datos) => { llamadas.push(['google', datos]); return { data: { url: 'https://google' }, error: null }; };
     });
     afterEach(() => { global.fetch = fetchOriginal; });
 
-    test('entra y guarda la serie al volver', async () => {
-      WebBrowser.openAuthSessionAsync.mockResolvedValue({ type: 'success' });
+    test('se elige la cuenta en el teléfono, sin navegador, y se guarda la serie', async () => {
+      GoogleSignin.signIn.mockResolvedValue({ type: 'success', data: { idToken: 'ttt' } });
       await elegirYGuardar();
       await pulsar('Continuar con Google');
-      expect(llamadas[0]).toMatchObject(['google', { provider: 'google', options: { redirectTo: 'kinetic://cuenta', skipBrowserRedirect: true } }]);
-      expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith('https://google', 'kinetic://cuenta');
+      expect(llamadas).toEqual([['token', { provider: 'google', token: 'ttt' }]]);
+      expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
       await llegaSesion();
       expect(insertados).toHaveLength(1);
     });
 
     test('cerrar Google sin elegir cuenta deja todo como estaba', async () => {
-      WebBrowser.openAuthSessionAsync.mockResolvedValue({ type: 'dismiss' });
+      GoogleSignin.signIn.mockResolvedValue({ type: 'cancelled', data: null });
       await elegirYGuardar();
       await pulsar('Continuar con Google');
+      expect(llamadas).toEqual([]);
       expect(screen.getByRole('button', { name: 'Crear cuenta' })).toBeEnabled();
       expect(insertados).toEqual([]);
+    });
+
+    test('sin servicios de Google se entra por el navegador', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+      GoogleSignin.hasPlayServices.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'PLAY_SERVICES_NOT_AVAILABLE' }));
+      WebBrowser.openAuthSessionAsync.mockResolvedValue({ type: 'success' });
+      await elegirYGuardar();
+      await pulsar('Continuar con Google');
+      expect(llamadas[0]).toMatchObject(['google', { provider: 'google', options: { redirectTo: 'kinetic://cuenta', skipBrowserRedirect: true } }]);
+      expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith('https://google', 'kinetic://cuenta');
+    });
+
+    test('sin internet lo dice y no abre el navegador', async () => {
+      GoogleSignin.signIn.mockRejectedValue(Object.assign(new Error('NETWORK_ERROR'), { code: '7' }));
+      await elegirYGuardar();
+      await pulsar('Continuar con Google');
+      expect(screen.getByText(i18n.t('err_network'))).toBeTruthy();
+      expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
     });
 
     test('el botón no sale si Google no está activado en Supabase, o sin red', async () => {
