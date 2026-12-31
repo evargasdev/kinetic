@@ -36,6 +36,7 @@ const Stack = createStackNavigator();
 
 export function MyNavigation() {
   const { user, loading: authLoading, needsPasswordReset } = useContext(AuthContext);
+  const insets = useSafeAreaInsets();
   
   // null: aún no se sabe. Se mira una sola vez: iniciar sesión no debe desmontar la app
   const [bienvenida, setBienvenida] = useState(null);
@@ -63,7 +64,13 @@ export function MyNavigation() {
 
   if (bienvenida) return <ScreenOnboarding storageKey={BIENVENIDA} onFinish={() => setBienvenida(false)} />;
 
-  return <AppStack />;
+  return (
+    <View style={styles.raiz}>
+      <AppStack />
+      {/* Sin este fondo el contenido se mezcla con los botones de Android */}
+      <View style={[styles.bajoBotones, { height: insets.bottom }]} />
+    </View>
+  );
 }
 
 function ForceResetStack() {
@@ -170,29 +177,25 @@ function AppTabs() {
   }
 
   return (
-    <View style={styles.pestanas}>
-      <Tab.Navigator
-        screenOptions={{
-          ...styles.nav,
-          tabBarStyle: [styles.nav.tabBarStyle, { bottom: tabBarBottom }],
-          sceneContainerStyle: { backgroundColor: '#0c0e10' } 
-        }}
-      >
-        {tabScreens.map((screen) => (
-          <Tab.Screen
-            key={screen.name}
-            name={screen.name}
-            component={screen.component}
-            options={{
-              tabBarLabel: screen.label,
-              tabBarIcon: ({ color }) => <Ionicons name={screen.icon} color={color} size={24} />,
-            }}
-          />
-        ))}
-      </Tab.Navigator>
-      {/* Sin este fondo el contenido se mezcla con los botones de Android */}
-      <View style={[styles.bajoPestanas, { height: tabBarBottom }]} />
-    </View>
+    <Tab.Navigator
+      screenOptions={{
+        ...styles.nav,
+        tabBarStyle: [styles.nav.tabBarStyle, { bottom: tabBarBottom }],
+        sceneContainerStyle: { backgroundColor: '#0c0e10' } 
+      }}
+    >
+      {tabScreens.map((screen) => (
+        <Tab.Screen
+          key={screen.name}
+          name={screen.name}
+          component={screen.component}
+          options={{
+            tabBarLabel: screen.label,
+            tabBarIcon: ({ color }) => <Ionicons name={screen.icon} color={color} size={24} />,
+          }}
+        />
+      ))}
+    </Tab.Navigator>
   );
 }
 
@@ -229,8 +232,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  pestanas: { flex: 1 },
-  bajoPestanas: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#0c0e10', pointerEvents: 'none' },
+  raiz: { flex: 1 },
+  bajoBotones: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#0c0e10', pointerEvents: 'none' },
   nav: {
     headerShown: false,
     tabBarStyle: {
