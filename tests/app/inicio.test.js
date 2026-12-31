@@ -60,6 +60,17 @@ test('si hoy ya entrenó lo reconoce y resume la semana', async () => {
   expect(screen.getByText('Hoy')).toBeTruthy();
 });
 
+test('el peso máximo va antes que todo lo demás y enseña la mejor marca', async () => {
+  const primero = () => screen.getAllByRole('button')[1]; // el 0 es la foto de perfil
+  await abrir();
+  expect(primero()).toHaveTextContent(/¿Cuánto podrías levantar\?Calcula tu peso máximo/);
+  screen.unmount();
+
+  datos.registro_progreso.data = [reg('a', 0), { ...reg('b', 9), pr_calculado_1rm: '92.5' }, { ...reg('c', 3), pr_calculado_1rm: null }];
+  await abrir();
+  expect(primero()).toHaveTextContent(new RegExp(`Tu mejor máximo estimado: 92.5 kg en ${PRESS.es}`));
+});
+
 test('un fallo de carga no se confunde con una cuenta nueva y se puede reintentar', async () => {
   datos.registro_progreso = { data: null, error: { message: 'Network request failed' } };
   await abrir();

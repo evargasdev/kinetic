@@ -324,6 +324,7 @@ const resources = {
             library_subtitle: "Busca uno para ver cómo se hace, paso a paso.",
             calc_title: "¿Cuánto podrías levantar?",
             calc_hint: "Calcula tu peso máximo",
+            calc_best: "Tu mejor máximo estimado: {{weight}} kg en {{exercise}}",
             calc_explain: "Pon el peso y cuántas veces lo levantaste. Te diremos cuánto podrías levantar una sola vez, sin tener que probarlo.",
             calc_result: "Tu máximo estimado",
 
@@ -764,6 +765,7 @@ const resources = {
             library_subtitle: "Search for one to see how it is done, step by step.",
             calc_title: "How much could you lift?",
             calc_hint: "Work out your maximum weight",
+            calc_best: "Your best estimated max: {{weight}} kg on {{exercise}}",
             calc_explain: "Enter the weight and how many times you lifted it. We will tell you how much you could lift just once, without trying it.",
             calc_result: "Your estimated max",
 

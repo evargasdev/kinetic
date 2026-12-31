@@ -44,6 +44,12 @@ export const resumenSemana = (registros, hoy = new Date()) => {
   };
 };
 
+// El mayor 1RM estimado de todo el historial, o null si solo hay peso corporal
+export const mejorMarca = (registros) => registros.reduce((mejor, registro) => {
+  const kilos = Number(registro.pr_calculado_1rm) || 0;
+  return kilos > (mejor?.kilos ?? 0) ? { kilos, registro } : mejor;
+}, null);
+
 // En empate gana la primera: los grupos grandes van antes
 const ZONAS = ['legs', 'back', 'chest', 'shoulders', 'arms', 'core'];
 const DIAS_PARA_DESCANSAR = 6;

@@ -11,7 +11,7 @@ import { fechaLocalISO } from "../../utils/fechas";
 import { cargarRegistros } from "../../utils/historial";
 import { fechaHumana } from "../../utils/progreso";
 import { claveDeRegistro, nombreDeRegistro, redondear, volumenDe } from "../../utils/registros";
-import { diasDeLaSemana, resumenSemana, sugerirZona, textoSugerencia } from "../../utils/resumen";
+import { diasDeLaSemana, mejorMarca, resumenSemana, sugerirZona, textoSugerencia } from "../../utils/resumen";
 import { cargarRutinas } from "../../utils/rutinas";
 import RegistrarEntrenamiento from "./registro/RegistrarEntrenamiento";
 
@@ -79,14 +79,6 @@ export default function ScreenHome() {
             <Ultimos registros={registros} idioma={idioma} onVerTodo={() => navigation.navigate("PROGRESS")} />
           </>
         )}
-        <TouchableOpacity accessibilityRole="button" style={styles.calculadora} onPress={() => navigation.navigate("ScreenCalculator")}>
-          <Ionicons name="calculator-outline" size={24} color="#88adff" />
-          <View style={styles.crece}>
-            <Text style={styles.filaTitulo}>{t("calc_title")}</Text>
-            <Text style={styles.filaDetalle}>{t("calc_hint")}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color="#aaabad" />
-        </TouchableOpacity>
       </>
     );
   };
@@ -113,13 +105,32 @@ export default function ScreenHome() {
         </View>
 
         <AvisoVersion />
+        <Maximo registros={registros} idioma={idioma} onPress={() => navigation.navigate("ScreenCalculator")} />
         {contenido()}
       </ScrollView>
     </View>
   );
 }
 
-// Lo primero que se ve: una sola propuesta y un botón para empezar
+// Arriba del todo para que se descubra. Con registros enseña la mejor marca
+function Maximo({ registros, idioma, onPress }) {
+  const { t } = useTranslation();
+  const mejor = useMemo(() => mejorMarca(registros ?? []), [registros]);
+  return (
+    <TouchableOpacity accessibilityRole="button" style={styles.maximo} onPress={onPress}>
+      <View style={styles.maximoIcono}><Ionicons name="barbell-outline" size={26} color="#88adff" /></View>
+      <View style={styles.crece}>
+        <Text style={styles.maximoTitulo}>{t("calc_title")}</Text>
+        <Text style={styles.filaDetalle} numberOfLines={2}>
+          {mejor ? t("calc_best", { weight: redondear(mejor.kilos), exercise: nombreDeRegistro(mejor.registro, idioma) || t("workout_generic") }) : t("calc_hint")}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color="#aaabad" />
+    </TouchableOpacity>
+  );
+}
+
+// Una sola propuesta para hoy y un botón para empezar
 function Hoy({ registros, rutinas, idioma, onRegistrar }) {
   const { t } = useTranslation();
   const deHoy = registros.filter((r) => r.fecha === fechaLocalISO());
@@ -331,5 +342,7 @@ const styles = StyleSheet.create({
   filaTitulo: { color: "#ffffff", fontFamily: "Manrope_700Bold", fontSize: 16 },
   filaDetalle: { color: "#aaabad", fontFamily: "Manrope_500Medium", fontSize: 14, lineHeight: 20, marginTop: 1 },
   kilos: { color: "#eeeef0", fontFamily: "Lexend_700Bold", fontSize: 15 },
-  calculadora: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 64, marginTop: 24, paddingHorizontal: 16 },
+  maximo: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 72, backgroundColor: "#171a1c", borderRadius: 16, borderWidth: 1, borderColor: "#24282c", paddingHorizontal: 16, paddingVertical: 12, marginBottom: 14 },
+  maximoIcono: { width: 48, height: 48, borderRadius: 12, backgroundColor: "#24282c", alignItems: "center", justifyContent: "center" },
+  maximoTitulo: { color: "#ffffff", fontFamily: "Lexend_700Bold", fontSize: 17, lineHeight: 23 },
 });
