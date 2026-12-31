@@ -6,6 +6,8 @@ import { after, before, beforeEach, test } from 'node:test';
 
 const leer = (ruta) => readFileSync(new URL(ruta, import.meta.url), 'utf8');
 const MIGRACIONES = '../../supabase/migrations/';
+// Necesita PostGIS y pg_cron, que PGlite no trae
+const SIN_PROBAR = '20261223140000_extensiones_y_gimnasios.sql';
 const ANA = '00000000-0000-0000-0000-00000000000a';
 const BETO = '00000000-0000-0000-0000-00000000000b';
 const SIN_PERMISO = { code: '42501' };
@@ -16,15 +18,14 @@ let db;
 before(async () => {
   db = new PGlite();
   await db.exec(leer('./base.sql'));
-  const archivos = readdirSync(new URL(MIGRACIONES, import.meta.url)).filter((f) => f.endsWith('.sql')).sort();
+  const archivos = readdirSync(new URL(MIGRACIONES, import.meta.url)).filter((f) => f.endsWith('.sql') && f !== SIN_PROBAR).sort();
   for (const archivo of archivos) await db.exec(leer(MIGRACIONES + archivo));
 });
 after(() => db.close());
 
 beforeEach(() => db.exec(`
-  TRUNCATE public.registro_progreso, public.rutinas, public.usuarios, auth.users, storage.objects;
-  INSERT INTO auth.users VALUES ('${ANA}'), ('${BETO}');
-  INSERT INTO public.usuarios (usuario_id, nombre) VALUES ('${ANA}', 'Ana'), ('${BETO}', 'Beto');
+  TRUNCATE public.registro_progreso, public.rutinas, public.usuarios, auth.users, storage.objects CASCADE;
+  INSERT INTO auth.users VALUES ('${ANA}', 'ana@x.mx'), ('${BETO}', 'beto@x.mx');
   INSERT INTO public.registro_progreso (usuario_id, nombre_ejercicio, peso_kg, repeticiones, series)
     VALUES ('${ANA}', 'squat', 50, 10, 3), ('${BETO}', 'squat', 50, 10, 3);
 `));
@@ -37,6 +38,11 @@ const como = (rol, uid, sql) => db.transaction(async (tx) => {
 });
 const ana = (sql) => como('authenticated', ANA, sql);
 const suspenderAna = () => como('service_role', null, `UPDATE public.usuarios SET activo = false WHERE usuario_id = '${ANA}' RETURNING id`);
+
+test('al crear una cuenta se crea su perfil', async () => {
+  const { rows } = await db.query(`SELECT email, nivel_experiencia AS nivel, rol, activo FROM public.usuarios WHERE usuario_id = '${ANA}'`);
+  assert.deepEqual(rows, [{ email: 'ana@x.mx', nivel: 'Principiante', rol: 'user', activo: true }]);
+});
 
 test('nadie puede cambiar su rol ni su estado', async () => {
   await assert.rejects(ana("UPDATE public.usuarios SET rol = 'admin'"), SIN_PERMISO);
