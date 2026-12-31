@@ -4,11 +4,12 @@ import * as Device from 'expo-device';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import React, { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import i18n from "../i18n";
 import { supabase } from "../supabaseClient";
 import { cambiarAvatar } from "../utils/avatar";
 import { errorApp } from "../utils/errores";
+import { olvidarActividad, registrarActividad, sesionCaducada } from "../utils/sesion";
 
 const OFFLINE_PROFILE_KEY = '@offline_user_profile';
 
@@ -108,6 +109,31 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // ⏳ Tras 30 días sin usar la app se cierra la sesión, solo en este teléfono
+  const cerrarSiCaduco = useCallback(async () => {
+    if (!(await sesionCaducada())) {
+      await registrarActividad();
+      return false;
+    }
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    // Sin red la sesión sigue guardada: se conserva la fecha para cerrarla la próxima vez
+    if (!error) await olvidarActividad();
+    await AsyncStorage.removeItem(OFFLINE_PROFILE_KEY);
+    setUser(null);
+    Alert.alert(i18n.t("session_closed"), i18n.t("session_closed_msg"));
+    return true;
+  }, []);
+
+  // La app puede seguir abierta en segundo plano durante días
+  const conSesion = Boolean(user);
+  useEffect(() => {
+    if (!conSesion) return undefined;
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') cerrarSiCaduco().catch((e) => console.error("Error revisando la sesión:", e.message));
+    });
+    return () => suscripcion.remove();
+  }, [conSesion, cerrarSiCaduco]);
+
   // 🔗 DEEP LINKS (recuperación de contraseña)
   useEffect(() => {
     const processDeepLink = async (url) => {
@@ -155,6 +181,10 @@ export const AuthProvider = ({ children }) => {
           // TOKEN_REFRESHED no cambia el perfil: no hace falta recargarlo
           if (event === 'TOKEN_REFRESHED') return;
 
+          // Al iniciar sesión se empieza a contar de nuevo; al abrir la app se comprueba
+          if (event === 'SIGNED_IN') await registrarActividad();
+          else if (event === 'INITIAL_SESSION' && await cerrarSiCaduco()) return;
+
           const activo = await fetchUserProfile(session.user);
           if (activo && pushRegisteredFor.current !== session.user.id) {
             pushRegisteredFor.current = session.user.id;
@@ -169,7 +199,7 @@ export const AuthProvider = ({ children }) => {
     });
 
     return () => authListener?.subscription?.unsubscribe();
-  }, [fetchUserProfile]);
+  }, [fetchUserProfile, cerrarSiCaduco]);
 
   const refreshProfile = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession();

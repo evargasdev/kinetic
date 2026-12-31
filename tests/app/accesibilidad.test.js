@@ -7,9 +7,9 @@ import { AuthContext } from '../../app/context/AuthContext';
 import i18n from '../../app/i18n';
 import { supabase } from '../../app/supabaseClient';
 import EditProfile from '../../app/tabs/account/ScreenEditProfile';
-import Login from '../../app/tabs/account/ScreenLogin';
+import Acceso from '../../app/tabs/account/Acceso';
+import Invitado from '../../app/tabs/account/Invitado';
 import ResetPassword from '../../app/tabs/account/ScreenResetPassword';
-import SignUp from '../../app/tabs/account/ScreenSignUp';
 import Admin from '../../app/tabs/admin/ScreenAdmin';
 import Calculator from '../../app/tabs/calculator/ScreenCalculator';
 import Gym from '../../app/tabs/gym/ScreenGym';
@@ -46,6 +46,10 @@ beforeEach(async () => {
   await AsyncStorage.setItem('gym_favorites', JSON.stringify([{ place_id: 'g1', name: 'Gimnasio Uno', address: 'Calle 1' }]));
 });
 afterEach(() => jest.useRealTimers());
+
+const Entrar = () => <Acceso modoInicial="entrar" />;
+const Guardar = () => <Acceso guardando />;
+const SinCuenta = () => <Invitado motivo="perfil" />;
 
 const asentar = () => act(async () => { await jest.advanceTimersByTimeAsync(1500); });
 
@@ -91,7 +95,7 @@ const revisar = () => {
 };
 
 test.each([
-  ['Login', Login], ['Registro', SignUp], ['Contraseña', ResetPassword], ['Editar perfil', EditProfile],
+  ['Crear cuenta', Acceso], ['Iniciar sesión', Entrar], ['Cuenta al guardar', Guardar], ['Invitado', SinCuenta], ['Contraseña', ResetPassword], ['Editar perfil', EditProfile],
   ['Calculadora', Calculator], ['Inicio', Home], ['Bienvenida', Onboarding], ['Biblioteca', Library],
 ])('%s se puede usar con lector de pantalla', async (_nombre, Pantalla) => {
   await abrir(Pantalla);
@@ -154,10 +158,11 @@ describe('en inglés', () => {
 
   const ESPANOL = /[áéíóúñ¿¡]|\b(de|la|el|los|tu|para|con|una?)\b/i;
   const textos = () => nativos(screen.UNSAFE_root, (n) => n.type === 'Text' || n.props.accessibilityLabel || n.props.placeholder)
-    .flatMap((n) => [n.type === 'Text' ? texto(n) : '', n.props.accessibilityLabel ?? '', n.props.placeholder ?? '']);
+    .flatMap((n) => [n.type === 'Text' ? texto(n) : '', n.props.accessibilityLabel ?? '', n.props.placeholder ?? ''])
+    .filter((x) => x !== 'Español'); // el botón para cambiar de idioma lo nombra en el suyo
 
   test.each([
-    ['Login', Login], ['Registro', SignUp], ['Contraseña', ResetPassword], ['Editar perfil', EditProfile], ['Calculadora', Calculator],
+    ['Crear cuenta', Acceso], ['Iniciar sesión', Entrar], ['Cuenta al guardar', Guardar], ['Invitado', SinCuenta], ['Contraseña', ResetPassword], ['Editar perfil', EditProfile], ['Calculadora', Calculator],
     ['Inicio', Home], ['Bienvenida', Onboarding], ['Biblioteca', Library], ['Perfil', Profile], ['Gimnasios', Gym], ['Progreso', History], ['Panel', Admin],
   ])('%s no muestra textos en español', async (_nombre, Pantalla) => {
     await abrir(Pantalla);

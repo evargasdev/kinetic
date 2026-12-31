@@ -1,9 +1,10 @@
 import Ionicons from "@react-native-vector-icons/ionicons";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Image } from "expo-image";
-import React, { useCallback, useContext, useMemo, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import AvisoVersion from "../../componentes/AvisoVersion";
 import { AuthContext } from "../../context/AuthContext";
 import { mensajeDeError } from "../../utils/errores";
 import { fechaLocalISO } from "../../utils/fechas";
@@ -28,6 +29,12 @@ export default function ScreenHome() {
   const [error, setError] = useState(null);
   const [registrando, setRegistrando] = useState(null); // { categoria, rutina }
 
+  // Sin cuenta no hay nada que cargar. Al cambiar de cuenta no se enseñan datos de la anterior
+  useEffect(() => {
+    setRegistros(user?.id ? null : []);
+    setRutinas([]);
+  }, [user?.id]);
+
   const cargar = useCallback(async () => {
     if (!user?.id) return;
     setError(null);
@@ -39,13 +46,14 @@ export default function ScreenHome() {
   }, [user?.id]);
 
   const leerRutinas = useCallback(async () => {
+    if (!user?.id) return;
     try {
       setRutinas(await cargarRutinas());
     } catch (fallo) {
       // Son un atajo: sin ellas Inicio sigue sirviendo, y Progreso explica el fallo
       console.warn("Rutinas no disponibles en Inicio:", fallo.message);
     }
-  }, []);
+  }, [user?.id]);
 
   useFocusEffect(useCallback(() => { cargar(); leerRutinas(); }, [cargar, leerRutinas]));
 
@@ -87,22 +95,24 @@ export default function ScreenHome() {
     <View style={styles.pantalla}>
       {registrando && (
         <RegistrarEntrenamiento
-          registros={registros}
+          registros={registros ?? []}
           categoriaInicial={registrando.categoria}
           rutina={registrando.rutina}
-          onGuardado={(nuevo) => setRegistros((previos) => [nuevo, ...previos])}
+          onGuardado={(nuevo) => setRegistros((previos) => [nuevo, ...(previos ?? [])])}
           onCerrar={() => { setRegistrando(null); cargar(); }}
         />
       )}
       <ScrollView contentContainerStyle={styles.contenido} showsVerticalScrollIndicator={false}>
         <View style={styles.cabecera}>
-          <Text style={styles.saludo} accessibilityRole="header" numberOfLines={2}>{t("hello", { name: nombre })}</Text>
+          <Text style={styles.saludo} accessibilityRole="header" numberOfLines={2}>{user ? t("hello", { name: nombre }) : t("hello_guest")}</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("tab_profile")} onPress={() => navigation.navigate("PROFILE")}>
             {foto
               ? <Image source={{ uri: foto }} style={styles.foto} contentFit="cover" cachePolicy="memory-disk" transition={200} />
               : <View style={[styles.foto, styles.sinFoto]}><Ionicons name="person" size={24} color="#aaabad" /></View>}
           </TouchableOpacity>
         </View>
+
+        <AvisoVersion />
         {contenido()}
       </ScrollView>
     </View>

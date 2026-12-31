@@ -17,6 +17,8 @@ jest.mock('expo-linking', () => ({
   parse: () => ({}),
   addEventListener: () => ({ remove() {} }),
 }));
+// Sin versión instalada (como en web) no se busca una nueva
+jest.mock('expo-application', () => ({ nativeApplicationVersion: null }));
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { MAX: 5 },
   setNotificationHandler: () => {},

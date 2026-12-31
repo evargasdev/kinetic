@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Alert, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { supabase } from '../../../supabaseClient';
-import { errorApp, mensajeDeError } from '../../../utils/errores';
+import { mensajeDeError } from '../../../utils/errores';
 import { ultimosDias } from '../../../utils/fechas';
 import { elegirDeRegistro } from '../../../utils/registros';
 import { avanceDeRutina } from '../../../utils/rutinas';
+import Acceso from '../../account/Acceso';
 import PasosRutina from '../rutinas/PasosRutina';
 import DatosSerie from './DatosSerie';
 import ElegirEjercicio from './ElegirEjercicio';
@@ -31,6 +32,7 @@ export default function RegistrarEntrenamiento({ registros, categoriaInicial = n
   const [guardado, setGuardado] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [fueraDeRutina, setFueraDeRutina] = useState(false); // añadir otro ejercicio con la rutina en marcha
+  const [pendiente, setPendiente] = useState(null); // serie que espera a que haya cuenta
   const enviando = useRef(false); // evita guardar dos veces con un doble toque
 
   const sesion = registros.filter((r) => r.fecha === fecha);
@@ -43,8 +45,13 @@ export default function RegistrarEntrenamiento({ registros, categoriaInicial = n
     enviando.current = true;
     setGuardando(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw errorApp('err_session');
+      const { data: { user }, error: fallo } = await supabase.auth.getUser();
+      if (!user) {
+        // Sin red también falta el usuario, pero ahí hay cuenta: no se pide otra
+        if (fallo && fallo.name !== 'AuthSessionMissingError') throw fallo;
+        setPendiente(datos);
+        return;
+      }
       const { data, error } = await supabase
         .from('registro_progreso')
         .insert([{
@@ -67,6 +74,9 @@ export default function RegistrarEntrenamiento({ registros, categoriaInicial = n
     }
   };
 
+  // No se compara con el historial: quien ya tenía cuenta puede haber hecho antes ese ejercicio
+  const conCuentaLista = () => { setPendiente(null); guardar(pendiente, null); };
+
   const elegirOtro = () => { setGuardado(null); setEjercicio(null); setCategoria(null); setFueraDeRutina(false); };
   const seguirRutina = () => { setGuardado(null); setEjercicio(siguiente); setFueraDeRutina(false); };
   const hayAtras = !guardado && Boolean(ejercicio || fueraDeRutina);
@@ -83,6 +93,7 @@ export default function RegistrarEntrenamiento({ registros, categoriaInicial = n
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={[styles.pantalla, { paddingTop: margen.top, paddingBottom: margen.bottom }]}
       >
+        {pendiente && <Acceso guardando onListo={conCuentaLista} onCerrar={() => setPendiente(null)} />}
         <View style={styles.cabecera}>
           <TouchableOpacity
             accessibilityRole="button"

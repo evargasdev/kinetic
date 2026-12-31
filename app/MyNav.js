@@ -11,10 +11,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthContext } from "../app/context/AuthContext";
 
 // Pantallas
+import { conCuenta } from "./tabs/account/Invitado";
 import ScreenEditProfile from "./tabs/account/ScreenEditProfile";
-import ScreenLogin from "./tabs/account/ScreenLogin";
 import ResetPasswordScreen from "./tabs/account/ScreenResetPassword";
-import ScreenSignUp from "./tabs/account/ScreenSignUp";
 import ScreenAdmin from "./tabs/admin/ScreenAdmin";
 import ScreenCalculator from "./tabs/calculator/ScreenCalculator";
 import ScreenGym from "./tabs/gym/ScreenGym";
@@ -25,49 +24,32 @@ import ScreenOnboarding from "./tabs/home/ScreenOnboarding";
 import DetailLibrary from "./tabs/library/DetailLibrary";
 import ScreenLibrary from "./tabs/library/ScreenLibrary";
 
+// Inicio, la biblioteca y la calculadora se usan sin cuenta
+const Progreso = conCuenta(ScreenHistory, "progreso");
+const Gimnasios = conCuenta(ScreenGym, "gimnasios");
+const Perfil = conCuenta(PerfilHome, "perfil");
+
+const BIENVENIDA = "@viewedOnboarding";
+
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
 export function MyNavigation() {
   const { user, loading: authLoading, needsPasswordReset } = useContext(AuthContext);
   
-  const [onboardingReady, setOnboardingReady] = useState(false);
-  const [shouldShowOnboarding, setShouldShowOnboarding] = useState(false);
-  const [onboardingStorageKey, setOnboardingStorageKey] = useState(null);
+  // null: aún no se sabe. Se mira una sola vez: iniciar sesión no debe desmontar la app
+  const [bienvenida, setBienvenida] = useState(null);
 
   useEffect(() => {
-    let mounted = true;
+    if (authLoading || bienvenida !== null) return;
+    // Las versiones anteriores la guardaban por usuario
+    const claves = [BIENVENIDA, ...(user?.id ? [`${BIENVENIDA}_${user.id}`] : [])];
+    Promise.all(claves.map((clave) => AsyncStorage.getItem(clave)))
+      .then((vistas) => setBienvenida(vistas.every((vista) => vista === null)))
+      .catch(() => setBienvenida(false));
+  }, [authLoading, bienvenida, user?.id]);
 
-    const checkOnboardingState = async () => {
-      if (!user?.id) {
-        if (!mounted) return;
-        setShouldShowOnboarding(false);
-        setOnboardingStorageKey(null);
-        setOnboardingReady(true);
-        return;
-      }
-
-      const storageKey = `@viewedOnboarding_${user.id}`;
-      const viewed = await AsyncStorage.getItem(storageKey);
-
-      if (!mounted) return;
-
-      setOnboardingStorageKey(storageKey);
-      setShouldShowOnboarding(viewed === null);
-      setOnboardingReady(true);
-    };
-
-    if (!authLoading) {
-      setOnboardingReady(false);
-      checkOnboardingState();
-    }
-
-    return () => {
-      mounted = false;
-    };
-  }, [authLoading, user?.id]);
-
-  if (authLoading || (user && !onboardingReady)) {
+  if (authLoading || bienvenida === null) {
     return (
       <View style={styles.loadingScreen}>
         <ActivityIndicator size="large" color="#88adff" />
@@ -79,16 +61,9 @@ export function MyNavigation() {
     return <ForceResetStack />;
   }
 
-  if (user && shouldShowOnboarding) {
-    return (
-      <ScreenOnboarding
-        storageKey={onboardingStorageKey}
-        onFinish={() => setShouldShowOnboarding(false)}
-      />
-    );
-  }
+  if (bienvenida) return <ScreenOnboarding storageKey={BIENVENIDA} onFinish={() => setBienvenida(false)} />;
 
-  return user ? <AppStack /> : <AuthStack />;
+  return <AppStack />;
 }
 
 function ForceResetStack() {
@@ -117,17 +92,9 @@ function ForceResetStack() {
   );
 }
 
-function AuthStack() {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { backgroundColor: '#0c0e10' } }}>
-      <Stack.Screen name="Login" component={ScreenLogin} />
-      <Stack.Screen name="Register" component={ScreenSignUp} />
-    </Stack.Navigator>
-  );
-}
-
 function AppStack() {
   const { t } = useTranslation();
+  const { user } = useContext(AuthContext);
   return (
     <Stack.Navigator
       initialRouteName="Tabs"
@@ -138,29 +105,33 @@ function AppStack() {
     >
       <Stack.Screen name="Tabs" component={AppTabs} />
       
-      <Stack.Screen 
-        name="ResetPasswordNormal" 
-        component={ResetPasswordScreen} 
-        options={{
-          headerShown: true,
-          title: t('change_password'),
-          headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
-          headerTintColor: '#fff',
-          headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
-        }}
-      />
-      
-      <Stack.Screen
-        name="Editar Perfil"
-        component={ScreenEditProfile}
-        options={{
-          headerShown: true,
-          title: t('edit_profile'),
-          headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
-          headerTintColor: '#fff',
-          headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
-        }}
-      />
+      {user && (
+        <>
+          <Stack.Screen
+            name="ResetPasswordNormal"
+            component={ResetPasswordScreen}
+            options={{
+              headerShown: true,
+              title: t('change_password'),
+              headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
+              headerTintColor: '#fff',
+              headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
+            }}
+          />
+
+          <Stack.Screen
+            name="Editar Perfil"
+            component={ScreenEditProfile}
+            options={{
+              headerShown: true,
+              title: t('edit_profile'),
+              headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
+              headerTintColor: '#fff',
+              headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
+            }}
+          />
+        </>
+      )}
       <Stack.Screen name="ScreenCalculator" component={ScreenCalculator} />
     </Stack.Navigator>
   );
@@ -192,9 +163,9 @@ function AppTabs() {
     tabScreens = [
       { name: "HOME", component: ScreenHome, label: t("tab_home", "HOME"), icon: "home-outline" },
       { name: "LIBRARY", component: StackExercises, label: t("tab_library", "LIBRARY"), icon: "library-outline" },
-      { name: "PROGRESS", component: ScreenHistory, label: t("tab_progress", "PROGRESS"), icon: "stats-chart-outline" },
-      { name: "GYMS", component: ScreenGym, label: t("tab_gyms", "GYMS"), icon: "map-outline" },
-      { name: "PROFILE", component: PerfilHome, label: t("tab_profile", "PROFILE"), icon: "person-outline" },
+      { name: "PROGRESS", component: Progreso, label: t("tab_progress", "PROGRESS"), icon: "stats-chart-outline" },
+      { name: "GYMS", component: Gimnasios, label: t("tab_gyms", "GYMS"), icon: "map-outline" },
+      { name: "PROFILE", component: Perfil, label: t("tab_profile", "PROFILE"), icon: "person-outline" },
     ];
   }
 

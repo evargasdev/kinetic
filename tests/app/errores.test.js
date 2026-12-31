@@ -3,10 +3,9 @@ import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError, AuthWea
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import fs from 'fs';
 import path from 'path';
-import { Alert } from 'react-native';
 import i18n from '../../app/i18n';
 import { supabase } from '../../app/supabaseClient';
-import Login from '../../app/tabs/account/ScreenLogin';
+import Acceso from '../../app/tabs/account/Acceso';
 import { errorApp, mensajeDeError } from '../../app/utils/errores';
 
 let consola;
@@ -51,13 +50,12 @@ test('todos los textos de errores.js existen', () => {
 });
 
 test.each([['es', 'El correo o la contraseña no son correctos.'], ['en', 'The email or password is incorrect.']])(
-  'contraseña equivocada en Login (%s)', async (idioma, mensaje) => {
+  'contraseña equivocada al iniciar sesión (%s)', async (idioma, mensaje) => {
     await i18n.changeLanguage(idioma);
-    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     supabase.auth = { signInWithPassword: async () => ({ error: new AuthApiError('Invalid login credentials', 400, 'invalid_credentials') }) };
-    render(<Login navigation={{ navigate: jest.fn() }} />);
-    fireEvent.changeText(screen.getByLabelText(i18n.t('email_label').toUpperCase()), 'a@b.co');
-    fireEvent.changeText(screen.getByLabelText(i18n.t('password_label').toUpperCase()), 'mala');
-    await act(async () => { fireEvent.press(screen.getByText(i18n.t('log_in'))); });
-    expect(alerta).toHaveBeenCalledWith(i18n.t('login_error'), mensaje);
+    render(<Acceso modoInicial="entrar" />);
+    fireEvent.changeText(screen.getByLabelText(i18n.t('email_label')), 'a@b.co');
+    fireEvent.changeText(screen.getByLabelText(i18n.t('password_label')), 'mala');
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: i18n.t('access_login') })); });
+    expect(screen.getByText(mensaje)).toBeTruthy();
   });
