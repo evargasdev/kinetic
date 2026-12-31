@@ -24,3 +24,18 @@ Interfaz Intuitiva: Diseño enfocado en la experiencia del usuario (UX) durante 
 -Servicios de Build: EAS (Expo Application Services)
 
 -Gestión de Estado: (Opcional: Redux / Context API)
+
+📦 Publicar cambios
+
+**Cambios normales** (pantallas, textos, arreglos, imágenes): se envían sin reinstalar, con EAS Update. La app los descarga al abrirse y los aplica la siguiente vez que arranca.
+
+1. `npm run actualizar:pruebas -- --message "qué cambia"` y comprobarlo en el emulador (perfil `emulador`).
+2. `npm run actualizar:publico -- --message "qué cambia"` lo envía a los usuarios.
+
+**Cambios nativos** (versión de Expo, librerías con código nativo, permisos, icono): necesitan un APK nuevo.
+
+1. Subir `version` en `app.json` y `package.json`. Es obligatorio: evita que una actualización llegue a un APK que no puede ejecutarla.
+2. `eas build --platform android --profile preview`.
+3. Crear una Release en GitHub con la etiqueta `vX.Y.Z` y el archivo `kinetic.apk`. La app avisa en Inicio a quien tenga una versión anterior.
+
+Las variables `EXPO_PUBLIC_*` de las actualizaciones salen del entorno `preview` de EAS, no del `.env` local. Si cambian, actualizarlas en los dos sitios.

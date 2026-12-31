@@ -4,6 +4,12 @@
     "slug": "kinetic-app",
     "scheme": "kinetic",
     "version": "1.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/785523d7-9fa2-4def-ac10-409639eb1a96"
+    },
     "orientation": "portrait",
     "icon": "./assets/icono.png",
     "android": {
