@@ -2,6 +2,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { Alert } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
 import { supabase } from '../../app/supabaseClient';
@@ -9,6 +10,7 @@ import ScreenHome from '../../app/tabs/home/ScreenHome';
 import { fechaLocalISO } from '../../app/utils/fechas';
 import { fechaHumana } from '../../app/utils/progreso';
 import { diasDeLaSemana } from '../../app/utils/resumen';
+import { paraRepetir } from '../../app/utils/rutinas';
 import catalogo from '../../assets/data/ejercicios.json';
 
 const PRESS = catalogo.find((e) => e.en.toLowerCase() === 'barbell bench press');
@@ -17,6 +19,8 @@ const reg = (id, dias) => ({
   id, ejercicio_api_id: PRESS.id, nombre_ejercicio: PRESS.en, fecha: hace(dias),
   series: 3, repeticiones: 10, peso_kg: 60, volumen_total: 1800, pr_calculado_1rm: 80, creado_el: `${hace(dias)}T10:00:00Z`,
 });
+const SENTADILLA = catalogo.find((e) => e.en.toLowerCase() === 'barbell full squat');
+const otro = (id, dias) => ({ ...reg(id, dias), ejercicio_api_id: SENTADILLA.id, nombre_ejercicio: SENTADILLA.en });
 const EMPUJE = { id: 'ru1', nombre: 'Empuje', ejercicios: [{ ejercicio_api_id: PRESS.id, nombre_ejercicio: PRESS.en }] };
 
 let datos;
@@ -104,4 +108,52 @@ test('los días de la semana y las fechas se leen como las diría una persona', 
   expect(dias.filter((d) => d.entrenado)).toMatchObject([{ fecha: '2025-01-06', kilos: 500 }]);
   const t = (clave) => clave;
   expect(['2025-01-08', '2025-01-07', '2025-01-06'].map((f) => fechaHumana(t, f, 'es', hoy))).toEqual(['today', 'yesterday', 'Lunes']);
+});
+
+test('repite el último entrenamiento con sus ejercicios', async () => {
+  datos.registro_progreso.data = [reg('a', 2), otro('b', 2), reg('c', 9)];
+  await abrir();
+  fireEvent.press(screen.getByRole('button', { name: /Repetir mi último entrenamiento/ }));
+  await asentar();
+  expect(screen.getByText('0 de 2 hechos')).toBeTruthy();
+});
+
+test('repetir se ofrece mientras tenga sentido', () => {
+  expect(paraRepetir([])).toBeNull();
+  expect(paraRepetir([reg('a', 0)])).toBeNull(); // no hay un día anterior
+  const ayer = [reg('a', 1), otro('b', 1)];
+  expect(paraRepetir([...ayer, reg('c', 5)])).toMatchObject({ fecha: hace(1), ejercicios: [{ ejercicio_api_id: PRESS.id }, { ejercicio_api_id: SENTADILLA.id }] });
+  expect(paraRepetir([...ayer, reg('c', 0)])).not.toBeNull(); // a medias
+  expect(paraRepetir([...ayer, reg('c', 0), otro('d', 0)])).toBeNull(); // terminado
+  expect(paraRepetir([reg('a', 1), otro('d', 0)])).toBeNull(); // hoy hace otra cosa
+});
+
+describe('meta de días', () => {
+  beforeEach(() => jest.spyOn(Alert, 'alert').mockImplementation(() => {}));
+
+  test('se elige, se guarda en la cuenta y dice cuánto falta', async () => {
+    supabase.auth = { updateUser: jest.fn(async () => ({ error: null })) };
+    datos.registro_progreso.data = [reg('a', 0), reg('b', 2)];
+    await abrir();
+    fireEvent.press(screen.getByRole('button', { name: 'Ponerme una meta de días' }));
+    fireEvent.press(screen.getByRole('button', { name: '4 días' }));
+    await asentar();
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ data: { meta_semanal: 4 } });
+    expect(screen.getByText('Tu meta: 2 de 4')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Cambiar' }));
+    fireEvent.press(screen.getByRole('button', { name: '2 días' }));
+    await asentar();
+    expect(screen.getByText('Meta cumplida: 2 de 2')).toBeTruthy();
+  });
+
+  test('si no se guarda, lo dice y vuelve a como estaba', async () => {
+    supabase.auth = { updateUser: async () => { throw new Error('Network request failed'); } };
+    datos.registro_progreso.data = [reg('a', 0)];
+    await abrir();
+    fireEvent.press(screen.getByRole('button', { name: 'Ponerme una meta de días' }));
+    fireEvent.press(screen.getByRole('button', { name: '3 días' }));
+    await asentar();
+    expect(Alert.alert).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Ponerme una meta de días' })).toBeTruthy();
+  });
 });

@@ -12,7 +12,8 @@ import { cargarRegistros } from "../../utils/historial";
 import { fechaHumana } from "../../utils/progreso";
 import { claveDeRegistro, nombreDeRegistro, redondear, volumenDe } from "../../utils/registros";
 import { diasDeLaSemana, mejorMarca, resumenSemana, sugerirZona, textoSugerencia } from "../../utils/resumen";
-import { cargarRutinas } from "../../utils/rutinas";
+import { cargarRutinas, paraRepetir } from "../../utils/rutinas";
+import MetaSemanal from "./MetaSemanal";
 import RegistrarEntrenamiento from "./registro/RegistrarEntrenamiento";
 
 const MAX_RUTINAS = 3;
@@ -153,6 +154,8 @@ function Hoy({ registros, rutinas, idioma, onRegistrar }) {
     );
   }
 
+  const repetir = paraRepetir(registros);
+
   let tarjeta;
   if (deHoy.length) {
     const ejercicios = new Set(deHoy.map(claveDeRegistro)).size;
@@ -181,6 +184,22 @@ function Hoy({ registros, rutinas, idioma, onRegistrar }) {
       <Text style={styles.hoyMotivo}>{tarjeta.motivo}</Text>
       <Principal texto={tarjeta.boton} onPress={tarjeta.accion} />
       {tarjeta.otra && <Enlace centrado texto={t("train_other")} onPress={libre} />}
+
+      {repetir && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.rutinas, styles.repetir]}
+          onPress={() => onRegistrar({ categoria: null, rutina: { nombre: t("repeat_name"), ejercicios: repetir.ejercicios } })}
+        >
+          <Ionicons name="repeat" size={24} color="#88adff" />
+          <View style={styles.crece}>
+            <Text style={styles.filaTitulo}>{t("repeat_last")}</Text>
+            <Text style={styles.filaDetalle} numberOfLines={2}>
+              {fechaHumana(t, repetir.fecha, idioma)}: {repetir.ejercicios.map((e) => nombreDeRegistro(e, idioma)).join(", ")}
+            </Text>
+          </View>
+        </TouchableOpacity>
+      )}
 
       {rutinas.length > 0 && (
         <View style={styles.rutinas}>
@@ -237,6 +256,7 @@ function Semana({ registros, idioma }) {
           ))}
         </View>
         <Text style={styles.nota}>{nota()}</Text>
+        <MetaSemanal dias={semana.dias} />
       </View>
     </>
   );
@@ -320,6 +340,7 @@ const styles = StyleSheet.create({
   enlaceCentrado: { alignSelf: "center" },
   enlaceTexto: { color: "#88adff", fontFamily: "Manrope_700Bold", fontSize: 15 },
   rutinas: { borderTopWidth: 1, borderTopColor: "#24282c", marginTop: 8, paddingTop: 12 },
+  repetir: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingBottom: 6 },
   rutinasTitulo: { color: "#aaabad", fontFamily: "Manrope_600SemiBold", fontSize: 14 },
   rutina: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
   rutinaNombre: { flex: 1, color: "#ffffff", fontFamily: "Manrope_700Bold", fontSize: 16 },

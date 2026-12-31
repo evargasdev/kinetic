@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient';
 import { errorApp } from './errores';
+import { fechaLocalISO } from './fechas';
 import { claveDeRegistro, elegirDeRegistro } from './registros';
 
 export const MAX_EJERCICIOS = 30; // igual que la tabla (supabase/migrations/*_rutinas.sql)
@@ -20,6 +21,18 @@ export const ejerciciosDeSesion = (registros) => {
     .sort((a, b) => (a.creado_el || '').localeCompare(b.creado_el || ''))
     .forEach((r) => { if (!vistos.has(claveDeRegistro(r))) vistos.set(claveDeRegistro(r), paraRutina(elegirDeRegistro(r))); });
   return [...vistos.values()].slice(0, MAX_EJERCICIOS);
+};
+
+// El último día entrenado antes de hoy, para repetirlo como si fuera una rutina.
+// null si no hay, si hoy ya se terminó o si hoy se está haciendo otra cosa.
+export const paraRepetir = (registros, hoy = new Date()) => {
+  const fechaHoy = fechaLocalISO(hoy);
+  const fecha = registros.reduce((ultima, r) => (r.fecha && r.fecha < fechaHoy && r.fecha > ultima ? r.fecha : ultima), '');
+  if (!fecha) return null;
+  const ejercicios = ejerciciosDeSesion(registros.filter((r) => r.fecha === fecha));
+  const deHoy = registros.filter((r) => r.fecha === fechaHoy);
+  const { hechos, siguiente } = avanceDeRutina({ ejercicios }, deHoy);
+  return !deHoy.length || (hechos > 0 && siguiente) ? { fecha, ejercicios } : null;
 };
 
 // Qué ejercicios de la rutina ya están registrados ese día y cuál toca
