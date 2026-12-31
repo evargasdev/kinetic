@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { vaciarCarpeta } from './avatares.ts';
+import { cabecerasCors } from './cors.ts';
 
 type AdminAction = 'list' | 'update-role' | 'toggle-active' | 'delete-user';
 
@@ -8,18 +9,10 @@ const ROLES_VALIDOS = ['user', 'tester', 'admin'] as const;
 type Rol = (typeof ROLES_VALIDOS)[number];
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-// Cabeceras CORS necesarias para permitir peticiones desde localhost y Expo Web
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
   return new Response(JSON.stringify(body), {
     ...init,
     headers: {
-      ...corsHeaders,
       'Content-Type': 'application/json',
       ...(init.headers ?? {}),
     },
@@ -43,12 +36,7 @@ async function obtenerEmails(adminClient: SupabaseClient): Promise<Map<string, s
   return emailMap;
 }
 
-serve(async (req: Request) => {
-  // Preflight de CORS
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { status: 200, headers: corsHeaders });
-  }
-
+async function atender(req: Request): Promise<Response> {
   try {
     if (req.method !== 'POST') return error('Method not allowed', 405);
 
@@ -166,4 +154,11 @@ serve(async (req: Request) => {
     const message = err instanceof Error ? err.message : 'Internal server error';
     return error(message, 500);
   }
+}
+
+serve(async (req: Request) => {
+  const respuesta = req.method === 'OPTIONS' ? new Response('ok') : await atender(req);
+  const cors = cabecerasCors(req.headers.get('Origin'), Deno.env.get('ORIGENES_WEB'));
+  for (const [nombre, valor] of Object.entries(cors)) respuesta.headers.set(nombre, valor);
+  return respuesta;
 });
