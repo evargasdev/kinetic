@@ -1,38 +1,76 @@
-Kinetic 🏋️‍♂️
+# Kinetic 🏋️‍♂️
 
-Kinetic es una aplicación móvil moderna desarrollada con React Native y Expo, diseñada específicamente para optimizar la gestión de entrenamientos y el seguimiento de progreso en el gimnasio.
+App de Android para registrar entrenamientos en el gimnasio y ver cómo progresas. Hecha con React Native y Expo, en español e inglés.
 
-Este proyecto utiliza EAS (Expo Application Services) para un flujo de trabajo de integración y despliegue continuo (CI/CD), permitiendo generar compilaciones nativas de alta eficiencia.
+## Qué hace
 
-🚀 Características Principales 
+- **Registro rápido:** guarda peso, repeticiones y series, con los datos de la última vez a mano.
+- **Rutinas:** crea las tuyas o repite el último entrenamiento.
+- **Progreso:** historial, gráficas por ejercicio, récords y meta de días por semana.
+- **Biblioteca:** más de 1300 ejercicios con instrucciones.
+- **Calculadora** de repetición máxima (1RM).
+- **Gimnasios cercanos** según tu ubicación.
+- **Notificaciones:** recordatorio diario y resumen semanal. Se apagan desde el perfil.
+- **Cuenta opcional al empezar:** se pide al guardar un entrenamiento o buscar gimnasios. Se entra con correo o con Google.
+- **Panel de administración** para gestionar cuentas.
 
--Gestión de Rutinas: Creación y seguimiento de entrenamientos personalizados.
+## Tecnologías
 
-Interfaz Intuitiva: Diseño enfocado en la experiencia del usuario (UX) durante el ejercicio intenso.
--Compilación Multiplataforma: Optimizada para Android e iOS mediante el ecosistema Expo.
+| Parte | Herramienta |
+|---|---|
+| App | React Native 0.88 y Expo SDK 58 (JavaScript) |
+| Cuentas, base de datos y fotos | Supabase |
+| Código de servidor | Supabase Edge Functions (TypeScript) |
+| Búsqueda de gimnasios | TomTom |
+| Compilaciones y actualizaciones | EAS Build y EAS Update |
+| Pruebas | Jest y PGlite, en GitHub Actions |
 
--Seguimiento de Progreso: Visualización de métricas de rendimiento físico.
+## Empezar
 
-🛠️ Tecnologías Utilizadas
+Hace falta Node.js 22.
 
--Framework: React Native
+1. `npm install`
+2. Copiar `.env.example` como `.env` y rellenar los valores.
+3. Pedir `google-services.json` al equipo y ponerlo en la raíz. Solo hace falta para compilar la app de Android.
+4. `npm start`
 
--Entorno: Expo (SDK 50+)
+`.env` y `google-services.json` no se suben al repositorio. Las variables `EXPO_PUBLIC_*` van dentro de la app y cualquiera puede leerlas: ahí nunca debe ir una clave secreta.
 
--Lenguaje: JavaScript / TypeScript
+## Comprobar los cambios
 
--Servicios de Build: EAS (Expo Application Services)
+| Comando | Qué revisa |
+|---|---|
+| `npm test` | Pantallas y lógica de la app |
+| `npm run test:db` | Permisos y reglas de la base, en un Postgres en memoria |
+| `npm run lint` | Estilo y errores comunes |
+| `npm run typecheck` | Tipos |
 
--Gestión de Estado: (Opcional: Redux / Context API)
+GitHub Actions ejecuta lo mismo en cada subida a `dev` y en cada pull request.
 
-📦 Publicar cambios
+## Carpetas
 
-**Cambios normales** (pantallas, textos, arreglos, imágenes): se envían sin reinstalar, con EAS Update. La app los descarga al abrirse y los aplica la siguiente vez que arranca.
+| Carpeta | Contenido |
+|---|---|
+| `app/` | Pantallas, componentes y textos (`i18n.js`) |
+| `assets/` | Iconos y catálogo de ejercicios |
+| `supabase/migrations/` | Cambios de la base de datos, en orden |
+| `supabase/functions/` | Panel de administración y notificaciones |
+| `tests/` | Pruebas de la app y de la base |
+| `database/` | Scripts SQL antiguos, solo como referencia: no ejecutarlos |
+| `documentacion/` | Documentos del proyecto |
+
+## Publicar cambios
+
+### Cambios normales
+
+Pantallas, textos, arreglos e imágenes llegan sin reinstalar, con EAS Update. La app los descarga al abrirse y los aplica la siguiente vez que arranca, o antes con el botón del aviso.
 
 1. `npm run actualizar:pruebas -- --message "qué cambia"` y comprobarlo en el emulador (perfil `emulador`).
 2. `npm run actualizar:publico -- --message "qué cambia"` lo envía a los usuarios.
 
-**Cambios nativos** (versión de Expo, librerías con código nativo, permisos, icono): necesitan un APK nuevo.
+### Cambios nativos
+
+La versión de Expo, las librerías con código nativo, los permisos y el icono necesitan un APK nuevo.
 
 1. Subir `version` en `app.json` y `package.json`. Es obligatorio: evita que una actualización llegue a un APK que no puede ejecutarla.
 2. `eas build --platform android --profile preview`.
@@ -40,11 +78,23 @@ Interfaz Intuitiva: Diseño enfocado en la experiencia del usuario (UX) durante 
 
 Las variables `EXPO_PUBLIC_*` de las actualizaciones salen del entorno `preview` de EAS, no del `.env` local. Si cambian, actualizarlas en los dos sitios.
 
+### Base de datos y funciones
+
+1. Crear la migración en `supabase/migrations/` y pasar `npm run test:db`.
+2. `npx supabase db push --linked` la aplica en producción.
+3. `npx supabase functions deploy <nombre>` publica una función. Si usa algo nuevo de la base, la migración va antes.
+
+Las claves del servidor se guardan en los secretos de las funciones o en Vault, nunca en el repositorio ni en las tareas programadas.
+
 ## Entrar con Google
 
-El botón aparece solo cuando Google está activado en Supabase; no hace falta otro APK.
+El botón aparece solo cuando Google está activado en el servidor; no hace falta otro APK.
 
-1. En Google Cloud, crear un cliente OAuth de tipo **Aplicación web** con esta URI de redirección: `https://vitpsypupghnknddmbjs.supabase.co/auth/v1/callback`.
+1. En Google Cloud, crear un cliente OAuth de tipo **Aplicación web**. Su URI de redirección es la *Callback URL* que muestra Supabase en **Authentication > Providers > Google**.
 2. Publicar la pantalla de consentimiento (en modo prueba solo entran los correos de la lista).
-3. En Supabase, **Authentication > Providers > Google**: activarlo y pegar el ID y el secreto del cliente. El secreto no va en el repositorio.
+3. En esa misma página de Supabase, activar Google y pegar el ID y el secreto del cliente. El secreto no va en el repositorio.
 4. En el mismo proyecto de Google Cloud, crear otro cliente de tipo **Android** con el paquete `com.kinetic` y la huella SHA-1 de la firma (`eas credentials`). Con él se elige la cuenta en el teléfono; sin él se abre el navegador. Al publicar en Google Play hay que añadir un cliente más con la huella de Play.
+
+## Créditos
+
+Los datos de los ejercicios derivan de [exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) (licencia MIT, en `assets/data/ejercicios-LICENCIA.txt`). Las animaciones tienen su propio crédito dentro de la app, que no se debe quitar.
