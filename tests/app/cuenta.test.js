@@ -306,6 +306,16 @@ describe('enlaces de Supabase', () => {
     expect(screen.queryByLabelText('Nueva contraseña')).toBeNull();
   });
 
+  test('si el enlace no vale, lo dice en la pantalla y se puede salir', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const abrir = abrirEnlace(`kinetic://reset-password#${TOKENS}&type=recovery`);
+    recuperacion.auth.setSession = async () => ({ data: {}, error: new AuthApiError('x', 400, 'bad_jwt') });
+    await abrir;
+    expect(screen.getByText(/^No se pudo abrir el enlace de recuperación\./)).toBeTruthy();
+    await pulsar('Cancelar');
+    expect(screen.queryByLabelText('Nueva contraseña')).toBeNull();
+  });
+
   test('si es mi propia cuenta, también se cierra aquí', async () => {
     await abrirEnlace(`kinetic://reset-password#${TOKENS}&type=recovery`, { id: 'u9', email: 'dueno@correo.com' });
     await cambiarClave();

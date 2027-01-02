@@ -33,6 +33,7 @@ export default function ScreenResetPassword() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [cuenta, setCuenta] = useState(null); // la del enlace
+  const [fallo, setFallo] = useState(null);
   const sessionReady = Boolean(cuenta);
 
   useEffect(() => {
@@ -44,9 +45,8 @@ export default function ScreenResetPassword() {
         if (error) throw error;
         if (mounted) setCuenta(data.user);
       } catch (error) {
-        if (mounted) {
-          Alert.alert(tRef.current('error', 'Error'), `${tRef.current('error_recovery_link')}\n\n${mensajeDeError(error)}`);
-        }
+        // En la pantalla y no en un Alert: al arrancar desde el enlace, Android puede perderlo
+        if (mounted) setFallo(`${tRef.current('error_recovery_link')} ${mensajeDeError(error)}`);
       } finally {
         if (mounted) setLoading(false);
       }
@@ -101,10 +101,10 @@ export default function ScreenResetPassword() {
           <View style={styles.innerContainer}>
             <Text style={styles.brand}>K I N E T I C</Text>
             <Text style={styles.title}>{t('reset_password_title', 'Restablecer contraseña')}</Text>
-            <Text style={styles.subtitle}>
-              {sessionReady
+            <Text style={[styles.subtitle, fallo && styles.fallo]} accessibilityLiveRegion="polite">
+              {fallo || (sessionReady
                 ? t('reset_password_subtitle', { email: cuenta.email })
-                : t('reset_password_validating', 'Estamos validando tu enlace de recuperación...')}
+                : t('reset_password_validating'))}
             </Text>
 
             <View style={styles.card}>
@@ -193,6 +193,7 @@ const styles = StyleSheet.create({
     fontFamily: 'Manrope_500Medium',
     lineHeight: 20,
   },
+  fallo: { color: '#ff716c' },
   card: {
     backgroundColor: '#171a1c',
     borderRadius: 14,
