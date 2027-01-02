@@ -185,6 +185,15 @@ test('queda un solo recordatorio diario activo', async () => {
   assert.deepEqual(rows, [{ jobname: 'notificaciones-diarias-kinetic' }]);
 });
 
+test('las tareas de cron no llevan claves escritas', async () => {
+  const { rows } = await db.query('SELECT command FROM cron.job');
+  assert.equal(rows.length, 2);
+  for (const { command } of rows) {
+    assert.doesNotMatch(command, /Bearer|sb_secret_/);
+    assert.match(command, /vault\.decrypted_secrets/);
+  }
+});
+
 test('el bucket de avatares tiene los mismos límites que la app', async () => {
   const codigo = leer('../../app/utils/avatar.js');
   const megas = Number(codigo.match(/MAX_BYTES = (\d+) \* 1024 \* 1024/)[1]);

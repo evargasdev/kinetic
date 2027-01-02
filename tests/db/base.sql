@@ -14,10 +14,10 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authen
 
 -- Sustituto mínimo de pg_cron
 CREATE SCHEMA cron;
-CREATE TABLE cron.job (jobid bigint PRIMARY KEY, jobname text, active boolean DEFAULT true);
-CREATE FUNCTION cron.alter_job(job_id bigint, active boolean) RETURNS void LANGUAGE sql AS
-$$ UPDATE cron.job SET active = $2 WHERE jobid = $1 $$;
-INSERT INTO cron.job VALUES (1, 'recordatorio-kinetic-diario'), (2, 'notificaciones-diarias-kinetic');
+CREATE TABLE cron.job (jobid bigint PRIMARY KEY, jobname text, command text, active boolean DEFAULT true);
+CREATE FUNCTION cron.alter_job(job_id bigint, command text DEFAULT NULL, active boolean DEFAULT NULL) RETURNS void LANGUAGE sql AS
+$$ UPDATE cron.job SET command = coalesce($2, job.command), active = coalesce($3, job.active) WHERE jobid = $1 $$;
+INSERT INTO cron.job VALUES (1, 'recordatorio-kinetic-diario', 'Bearer sb_secret_prueba'), (2, 'notificaciones-diarias-kinetic', 'Bearer sb_secret_prueba');
 
 -- Sustituto mínimo de Supabase Storage
 CREATE SCHEMA storage;
