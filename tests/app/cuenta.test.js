@@ -133,6 +133,34 @@ describe('guardar un ejercicio sin cuenta', () => {
     expect(insertados).toHaveLength(1);
   });
 
+  test('si se confirma en otro sitio sin salir de la app, también entra solo', async () => {
+    let confirmado = false;
+    const entrar = supabase.auth.signInWithPassword;
+    supabase.auth.signInWithPassword = async (datos) => (confirmado ? entrar(datos) : { error: new AuthApiError('x', 400, 'email_not_confirmed') });
+    await elegirYGuardar();
+    rellenar();
+    await pulsar('Crear cuenta');
+    await asentar(40000);
+    expect(screen.getByText('Confirma tu correo')).toBeTruthy();
+    confirmado = true;
+    await asentar(16000);
+    expect(insertados).toHaveLength(1);
+  });
+
+  test('si el correo ya tenía cuenta con otra contraseña, lo dice, deja de probar y ofrece cambiarla', async () => {
+    supabase.auth.signInWithPassword = jest.fn(async () => ({ error: new AuthApiError('x', 400, 'invalid_credentials') }));
+    recuperacion.auth = { resetPasswordForEmail: jest.fn(async () => ({ error: null })) };
+    await elegirYGuardar();
+    rellenar();
+    await pulsar('Crear cuenta');
+    await asentar(60000);
+    expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/ya tenía una cuenta con otra contraseña/)).toBeTruthy();
+    await pulsar('Enviarme un enlace para cambiarla');
+    expect(recuperacion.auth.resetPasswordForEmail).toHaveBeenCalledWith('ana@correo.com', { redirectTo: 'kinetic://reset-password' });
+    expect(screen.getByText(/recibirá un enlace para cambiar la contraseña/)).toBeTruthy();
+  });
+
   describe('con Google', () => {
     const fetchOriginal = global.fetch;
     const activar = (google) => { global.fetch = async () => ({ ok: true, json: async () => ({ external: { google } }) }); };

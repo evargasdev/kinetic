@@ -12,6 +12,8 @@ import { VUELTA, entrarConGoogle, hayGoogle } from '../../utils/google';
 const SIN_MARGEN = { top: 0, bottom: 0 };
 const MINIMO = 6;
 const ESPERA_ENLACE = 1500;
+const CADA = 15000; // Supabase admite 30 intentos cada 5 minutos
+const INTENTOS = 40;
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Crear cuenta o iniciar sesión, encima de lo que se estaba haciendo.
@@ -51,22 +53,35 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
     return () => { montado = false; };
   }, []);
 
-  // Al volver del correo se entra solo, aunque el enlace se abriera en otro sitio.
-  // Se espera un poco por si el propio enlace ya trae la sesión.
+  // Se entra solo al volver del correo y, si la app sigue a la vista, cada pocos segundos:
+  // el enlace puede abrirse en otro sitio. Se espera un poco por si ya trae la sesión.
   useEffect(() => {
     if (modo !== 'confirmar') return undefined;
-    let reloj;
+    let espera;
+    let intentos = 0;
+    let parado = false;
+    const probar = async () => {
+      if (parado || avisado.current) return;
+      const { error: fallo } = await supabase.auth.signInWithPassword({ email, password: clave }).catch((e) => ({ error: e }));
+      if (parado) return;
+      if (!fallo) listo();
+      else if (fallo.code === 'invalid_credentials') {
+        parado = true; // no se arregla esperando
+        setAviso(null);
+        setError({ texto: t('access_other_password'), otraClave: true });
+      } // sin confirmar todavía: se sigue esperando, sin molestar
+    };
     const suscripcion = AppState.addEventListener('change', (estado) => {
-      clearTimeout(reloj);
-      if (estado !== 'active') return;
-      reloj = setTimeout(async () => {
-        if (avisado.current) return;
-        const { error: fallo } = await supabase.auth.signInWithPassword({ email, password: clave }).catch((e) => ({ error: e }));
-        if (!fallo) listo(); // sin confirmar todavía: se sigue esperando, sin molestar
-      }, ESPERA_ENLACE);
+      clearTimeout(espera);
+      if (estado === 'active') espera = setTimeout(probar, ESPERA_ENLACE);
     });
-    return () => { clearTimeout(reloj); suscripcion.remove(); };
-  }, [modo, email, clave]);
+    const reloj = setInterval(() => {
+      intentos += 1;
+      if (intentos > INTENTOS) clearInterval(reloj);
+      else if (AppState.currentState !== 'background') probar();
+    }, CADA);
+    return () => { parado = true; clearTimeout(espera); clearInterval(reloj); suscripcion.remove(); };
+  }, [modo, email, clave, t]);
 
   const cambiarModo = (nuevo) => { setModo(nuevo); setError(null); setAviso(null); };
 
@@ -79,6 +94,8 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
       await accion();
     } catch (fallo) {
       if (fallo?.code === 'email_not_confirmed' && modo !== 'confirmar') setModo('confirmar');
+      // Ya había una cuenta sin confirmar: Supabase conserva la contraseña de entonces
+      else if (fallo?.code === 'invalid_credentials' && modo === 'confirmar') setError({ texto: t('access_other_password'), otraClave: true });
       else setError({ texto: mensajeDeError(fallo), yaExiste: ['email_exists', 'user_already_exists'].includes(fallo?.code) || fallo?.clave === 'email_taken_msg' });
     } finally {
       setOcupado(false);
@@ -134,6 +151,7 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
     <>
       {!!error && <Text style={styles.error} accessibilityLiveRegion="polite">{error.texto}</Text>}
       {error?.yaExiste && <Enlace texto={t('access_use_that_account')} onPress={() => cambiarModo('entrar')} />}
+      {error?.otraClave && <Enlace texto={t('access_change_password')} onPress={recuperar} />}
       {!!aviso && <Text style={styles.aviso} accessibilityLiveRegion="polite">{aviso}</Text>}
     </>
   );
