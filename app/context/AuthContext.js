@@ -12,6 +12,7 @@ import { errorApp } from "../utils/errores";
 import { olvidarActividad, registrarActividad, sesionCaducada } from "../utils/sesion";
 
 const OFFLINE_PROFILE_KEY = '@offline_user_profile';
+const ESPERA_SESION = 4000;
 
 // Cómo se muestran las notificaciones con la app en primer plano
 Notifications.setNotificationHandler({
@@ -72,7 +73,7 @@ export async function registrarAvisos(userId) {
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [needsPasswordReset, setNeedsPasswordReset] = useState(false);
+  const [enlaceClave, setEnlaceClave] = useState(null); // tokens del enlace para cambiar la contraseña
   const pushRegisteredFor = useRef(null);
 
   // 🔍 OBTENER EL PERFIL (devuelve false si la cuenta está suspendida)
@@ -134,48 +135,50 @@ export const AuthProvider = ({ children }) => {
     return () => suscripcion.remove();
   }, [conSesion, cerrarSiCaduco]);
 
-  // 🔗 DEEP LINKS (recuperación de contraseña)
+  // 🔗 Enlaces de los correos y vuelta de Google. Cualquiera puede enviar un enlace
+  // kinetic://, así que aquí nunca se abre una sesión con los tokens que traiga.
   useEffect(() => {
-    const processDeepLink = async (url) => {
+    let reloj;
+    const abrirEnlace = async (url) => {
       if (!url) return;
-      const type = url.match(/type=([^&]+)/)?.[1];
-      const accessToken = url.match(/access_token=([^&]+)/)?.[1];
-      const refreshToken = url.match(/refresh_token=([^&]+)/)?.[1];
-      const code = Linking.parse(url).queryParams?.code;
+      const dato = (nombre) => url.match(new RegExp(`[?#&]${nombre}=([^&#]+)`))?.[1];
+      const esClave = url.includes('reset-password') || dato('type') === 'recovery';
 
-      // Enlace del correo ya usado o caducado (cancelar en Google también da error, pero no hay que avisar)
-      if (url.includes('error_code=otp_expired') && !url.includes('reset-password')) {
-        Alert.alert(i18n.t("link_used"), i18n.t("link_used_msg"));
+      // Enlace ya usado o caducado (cancelar en Google también da error, pero no hay que avisar)
+      if (dato('error_code') === 'otp_expired') {
+        if (esClave) Alert.alert(i18n.t("error_recovery_link"), i18n.t("err_link_expired"));
+        else Alert.alert(i18n.t("link_used"), i18n.t("link_used_msg"));
         return;
       }
 
-      if (type === 'recovery' || url.includes("reset-password")) {
-        setNeedsPasswordReset(true);
+      const [accessToken, refreshToken, code] = ['access_token', 'refresh_token', 'code'].map(dato);
+      if (esClave) {
+        // ScreenResetPassword los usa en una sesión aparte
+        if (accessToken && refreshToken) setEnlaceClave({ access_token: accessToken, refresh_token: refreshToken });
+        return;
       }
+      if (!code && !accessToken) return;
 
-      try {
-        if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-          if (error) throw error;
-        } else if (code) {
-          await supabase.auth.exchangeCodeForSession(code);
-        }
-      } catch (error) {
-        console.error("Error procesando el enlace:", error);
-      }
+      // El código solo sirve en el teléfono que lo pidió
+      if (code) await supabase.auth.exchangeCodeForSession(code).catch(() => {});
+      // Si no abrió la sesión (se pidió en otro teléfono), el correo ya quedó confirmado.
+      // Se espera: Acceso entra solo con la contraseña si sigue abierto.
+      clearTimeout(reloj);
+      reloj = setTimeout(async () => {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) Alert.alert(i18n.t("link_no_session"), i18n.t("link_no_session_msg"));
+      }, ESPERA_SESION);
     };
 
-    Linking.getInitialURL().then(processDeepLink);
-    const subscription = Linking.addEventListener('url', ({ url }) => processDeepLink(url));
-    return () => subscription.remove();
+    Linking.getInitialURL().then(abrirEnlace);
+    const subscription = Linking.addEventListener('url', ({ url }) => abrirEnlace(url));
+    return () => { clearTimeout(reloj); subscription.remove(); };
   }, []);
 
   // ⚡ SESIÓN: onAuthStateChange emite INITIAL_SESSION al suscribirse,
   // así que no hace falta llamar a getSession() aparte (evita cargar el perfil dos veces).
   useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') setNeedsPasswordReset(true);
-
       // Supabase recomienda no esperar otras llamadas de supabase dentro del callback
       // (puede bloquear el cliente), por eso se difiere con setTimeout.
       setTimeout(async () => {
@@ -241,14 +244,13 @@ export const AuthProvider = ({ children }) => {
     } finally {
       // Se limpia el estado local aunque falle la red
       await AsyncStorage.removeItem(OFFLINE_PROFILE_KEY);
-      setNeedsPasswordReset(false);
       setUser(null);
     }
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, logout, updateUser, updateAvatar, needsPasswordReset, setNeedsPasswordReset, refreshProfile }),
-    [user, loading, logout, updateUser, updateAvatar, needsPasswordReset, refreshProfile]
+    () => ({ user, loading, logout, updateUser, updateAvatar, enlaceClave, setEnlaceClave, refreshProfile }),
+    [user, loading, logout, updateUser, updateAvatar, enlaceClave, refreshProfile]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

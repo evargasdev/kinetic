@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
-import { supabase } from '../../app/supabaseClient';
+import { recuperacion, supabase } from '../../app/supabaseClient';
 import Admin from '../../app/tabs/admin/ScreenAdmin';
 import { contarUsuarios, filtrarUsuarios } from '../../app/utils/admin';
 
@@ -21,7 +21,7 @@ beforeEach(() => {
   logout.mockClear();
   invocar = jest.fn(async (_f, { body }) => ({ data: body.action === 'list' ? { users: USUARIOS } : { success: true }, error: null }));
   supabase.functions = { invoke: invocar };
-  supabase.auth = { resetPasswordForEmail: jest.fn(async () => ({ error: null })) };
+  recuperacion.auth = { resetPasswordForEmail: jest.fn(async () => ({ error: null })) };
 });
 
 const asentar = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
@@ -119,7 +119,7 @@ test('envía el enlace de contraseña', async () => {
   await pulsar(screen.getByLabelText(JOSE));
   await pulsar(boton('Enviar enlace para cambiar la contraseña'));
   await pulsar(boton('Enviar enlace'));
-  expect(supabase.auth.resetPasswordForEmail).toHaveBeenCalledWith('jose@k.c', { redirectTo: 'kinetic://reset-password' });
+  expect(recuperacion.auth.resetPasswordForEmail).toHaveBeenCalledWith('jose@k.c', { redirectTo: 'kinetic://reset-password' });
   expect(screen.getByText('Enlace enviado a jose@k.c.')).toBeTruthy();
 });
 

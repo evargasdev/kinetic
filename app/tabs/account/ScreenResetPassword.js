@@ -1,6 +1,4 @@
-import { useRoute } from '@react-navigation/native';
-import * as Linking from 'expo-linking';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Alert,
@@ -17,59 +15,34 @@ import {
 import { TextInput } from 'react-native-paper';
 
 import { AuthContext } from '../../context/AuthContext';
-import { supabase } from '../../supabaseClient';
+import { recuperacion } from '../../supabaseClient';
 import { mensajeDeError } from '../../utils/errores';
 
-const parseParamsFromUrl = async () => {
-  const url = await Linking.getInitialURL();
-  if (!url) return {};
-  const parsed = Linking.parse(url);
-  return { ...parsed.queryParams };
-};
-
+// Se abre con el enlace del correo. Trabaja en una sesión aparte: la de la app no cambia.
 export default function ScreenResetPassword() {
-  const route = useRoute();
-  
   const { t } = useTranslation();
   // Ref para usar t() dentro del efecto sin relanzarlo (el código del enlace
   // solo puede canjearse una vez; repetir el efecto daría error).
   const tRef = useRef(t);
   tRef.current = t;
   
-  const { setNeedsPasswordReset, logout } = useContext(AuthContext);
+  const { user, enlaceClave, setEnlaceClave, logout } = useContext(AuthContext);
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [sessionReady, setSessionReady] = useState(false);
-
-  const params = useMemo(() => route.params || {}, [route.params]);
+  const [cuenta, setCuenta] = useState(null); // la del enlace
+  const sessionReady = Boolean(cuenta);
 
   useEffect(() => {
     let mounted = true;
 
     const prepareSession = async () => {
       try {
-        // El idioma ya se detecta en i18n.js; no se fuerza aquí para respetar
-        // el idioma que el usuario haya elegido en su perfil.
-        const mergedParams = { ...(await parseParamsFromUrl()), ...params };
-        const accessToken = mergedParams.access_token || mergedParams.accessToken;
-        const refreshToken = mergedParams.refresh_token || mergedParams.refreshToken;
-        const code = mergedParams.code;
-
-        if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-          if (error) throw error;
-        } else if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code);
-          if (error) throw error;
-        }
-
-        if (mounted) setSessionReady(true);
+        const { data, error } = await recuperacion.auth.setSession(enlaceClave);
+        if (error) throw error;
+        if (mounted) setCuenta(data.user);
       } catch (error) {
         if (mounted) {
           Alert.alert(tRef.current('error', 'Error'), `${tRef.current('error_recovery_link')}\n\n${mensajeDeError(error)}`);
@@ -81,7 +54,7 @@ export default function ScreenResetPassword() {
 
     prepareSession();
     return () => { mounted = false; };
-  }, [params]);
+  }, [enlaceClave]);
 
   const handleUpdatePassword = async () => {
     if (newPassword.length < 6) {
@@ -95,12 +68,13 @@ export default function ScreenResetPassword() {
 
     try {
       setSubmitting(true);
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await recuperacion.auth.updateUser({ password: newPassword });
       if (error) throw error;
 
       Alert.alert(t('success', 'Éxito'), t('success_password_updated', 'Tu contraseña fue actualizada. Ahora puedes iniciar sesión de nuevo.'));
-      await logout();
-      setNeedsPasswordReset(false);
+      await recuperacion.auth.signOut().catch(() => {}); // cierra esa cuenta en todos los teléfonos
+      if (user?.id === cuenta.id) await logout();
+      setEnlaceClave(null);
     } catch (error) {
       Alert.alert(t('error', 'Error'), mensajeDeError(error));
     } finally {
@@ -108,9 +82,9 @@ export default function ScreenResetPassword() {
     }
   };
 
-  const handleCancelAndLogout = async () => {
-    await logout();
-    setNeedsPasswordReset(false);
+  const handleCancel = async () => {
+    await recuperacion.auth.signOut({ scope: 'local' }).catch(() => {});
+    setEnlaceClave(null);
   };
 
   return (
@@ -129,7 +103,7 @@ export default function ScreenResetPassword() {
             <Text style={styles.title}>{t('reset_password_title', 'Restablecer contraseña')}</Text>
             <Text style={styles.subtitle}>
               {sessionReady
-                ? t('reset_password_subtitle', 'Escribe la nueva contraseña de tu cuenta.')
+                ? t('reset_password_subtitle', { email: cuenta.email })
                 : t('reset_password_validating', 'Estamos validando tu enlace de recuperación...')}
             </Text>
 
@@ -174,8 +148,8 @@ export default function ScreenResetPassword() {
                 </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity accessibilityRole="button" onPress={handleCancelAndLogout} style={styles.linkButton}>
-                <Text style={styles.linkText}>{t('cancel_and_logout', 'Cancelar y volver al Login')}</Text>
+              <TouchableOpacity accessibilityRole="button" onPress={handleCancel} style={styles.linkButton}>
+                <Text style={styles.linkText}>{t('cancel')}</Text>
               </TouchableOpacity>
             </View>
           </View>

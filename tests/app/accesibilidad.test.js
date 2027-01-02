@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { PaperProvider } from 'react-native-paper';
 import { AuthContext } from '../../app/context/AuthContext';
 import i18n from '../../app/i18n';
-import { supabase } from '../../app/supabaseClient';
+import { recuperacion, supabase } from '../../app/supabaseClient';
 import EditProfile from '../../app/tabs/account/ScreenEditProfile';
 import Acceso from '../../app/tabs/account/Acceso';
 import Invitado from '../../app/tabs/account/Invitado';
@@ -41,6 +41,7 @@ beforeEach(async () => {
   const consulta = { select: () => consulta, eq: () => consulta, order: () => consulta, range: async () => ({ data: [FILA], error: null }) };
   supabase.from = (tabla) => (tabla === 'rutinas' ? { select: () => ({ order: async () => ({ data: [RUTINA], error: null }) }) } : consulta);
   supabase.auth = { getUser: async () => ({ data: { user: { id: 'u1' } } }) };
+  recuperacion.auth = { setSession: async () => ({ data: { user: { id: 'u1', email: 'a@b.c' } }, error: null }) };
   supabase.functions = { invoke: async () => ({ data: { users: [{ id: '1', userId: 'u2', nombre: 'Beto', email: 'b@b.c', role: 'user', active: true }] }, error: null }) };
   global.fetch = async (url) => ({ ok: true, status: 200, json: async () => (url.includes('translate') ? [[['press']]] : url.includes('exercisedb') ? { data: [EJERCICIO] } : [EJERCICIO]) });
   await AsyncStorage.setItem('gym_favorites', JSON.stringify([{ place_id: 'g1', name: 'Gimnasio Uno', address: 'Calle 1' }]));
@@ -56,7 +57,7 @@ const asentar = () => act(async () => { await jest.advanceTimersByTimeAsync(1500
 const abrir = async (Pantalla) => {
   render(
     <PaperProvider>
-      <AuthContext.Provider value={{ user: USUARIO, logout: jest.fn(), setNeedsPasswordReset: jest.fn() }}>
+      <AuthContext.Provider value={{ user: USUARIO, logout: jest.fn(), enlaceClave: {}, setEnlaceClave: jest.fn() }}>
         <NavigationContainer><Pantalla navigation={{ navigate: jest.fn(), goBack: jest.fn() }} onFinish={jest.fn()} /></NavigationContainer>
       </AuthContext.Provider>
     </PaperProvider>

@@ -35,7 +35,7 @@ const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
 export function MyNavigation() {
-  const { user, loading: authLoading, needsPasswordReset } = useContext(AuthContext);
+  const { user, loading: authLoading, enlaceClave } = useContext(AuthContext);
   const insets = useSafeAreaInsets();
   
   // null: aún no se sabe. Se mira una sola vez: iniciar sesión no debe desmontar la app
@@ -58,7 +58,7 @@ export function MyNavigation() {
     );
   }
 
-  if (needsPasswordReset) {
+  if (enlaceClave) {
     return <ForceResetStack />;
   }
 
@@ -114,18 +114,6 @@ function AppStack() {
       
       {user && (
         <>
-          <Stack.Screen
-            name="ResetPasswordNormal"
-            component={ResetPasswordScreen}
-            options={{
-              headerShown: true,
-              title: t('change_password'),
-              headerStyle: { backgroundColor: '#111416', borderBottomColor: '#24282c', borderBottomWidth: 1 },
-              headerTintColor: '#fff',
-              headerTitleStyle: { color: '#fff', fontFamily: 'Lexend_700Bold' },
-            }}
-          />
-
           <Stack.Screen
             name="Editar Perfil"
             component={ScreenEditProfile}

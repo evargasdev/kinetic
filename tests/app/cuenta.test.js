@@ -12,7 +12,7 @@ import { PaperProvider } from 'react-native-paper';
 import { AuthContext, AuthProvider } from '../../app/context/AuthContext';
 import i18n from '../../app/i18n';
 import { MyNavigation } from '../../app/MyNav';
-import { supabase } from '../../app/supabaseClient';
+import { recuperacion, supabase } from '../../app/supabaseClient';
 import RegistrarEntrenamiento from '../../app/tabs/home/registro/RegistrarEntrenamiento';
 import catalogo from '../../assets/data/ejercicios.json';
 
@@ -241,25 +241,83 @@ describe('guardar un ejercicio sin cuenta', () => {
 });
 
 describe('enlaces de Supabase', () => {
-  const abrirEnlace = async (url) => {
-    supabase.auth.onAuthStateChange = () => ({ data: { subscription: { unsubscribe() {} } } });
+  const TOKENS = 'access_token=aaa.b-b_b.ccc&expires_in=3600&refresh_token=rrr&token_type=bearer';
+  let abierta;
+  let cuenta;
+  const abrirEnlace = async (url, usuario = null) => {
+    supabase.auth.onAuthStateChange = (avisar) => {
+      avisar('INITIAL_SESSION', usuario && { user: usuario });
+      return { data: { subscription: { unsubscribe() {} } } };
+    };
+    abierta = usuario && { user: usuario };
+    supabase.auth.getSession = async () => ({ data: { session: abierta } });
     supabase.auth.setSession = jest.fn(async () => ({ error: null }));
+    supabase.auth.exchangeCodeForSession = jest.fn(async (code) => {
+      if (code !== 'mio') return { error: new AuthApiError('x', 400, 'bad_code_verifier') };
+      abierta = { user: { id: 'u1' } };
+      return { error: null };
+    });
+    cuenta = { id: 'u9', email: 'dueno@correo.com' };
+    recuperacion.auth = {
+      setSession: jest.fn(async () => ({ data: { user: cuenta }, error: null })),
+      updateUser: jest.fn(async () => ({ error: null })),
+      signOut: jest.fn(async () => ({ error: null })),
+    };
+    await AsyncStorage.setItem('@viewedOnboarding', 'true');
     jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(url);
-    render(<AuthProvider>{null}</AuthProvider>);
-    await asentar(50);
+    render(<PaperProvider><AuthProvider><NavigationContainer><MyNavigation /></NavigationContainer></AuthProvider></PaperProvider>);
+    await asentar(6000);
+  };
+  const cambiarClave = async () => {
+    escribir('Nueva contraseña', 'secreta2');
+    escribir('Confirmar contraseña', 'secreta2');
+    await pulsar(/actualizar contraseña/i);
   };
 
-  test('el de confirmar el correo, y la vuelta de Google, abren la sesión', async () => {
-    await abrirEnlace('kinetic://cuenta#access_token=aaa.b-b_b.ccc&expires_in=3600&refresh_token=rrr&token_type=bearer&type=signup');
-    expect(supabase.auth.setSession).toHaveBeenCalledWith({ access_token: 'aaa.b-b_b.ccc', refresh_token: 'rrr' });
+  test('el código pedido en este teléfono abre la sesión', async () => {
+    await abrirEnlace('kinetic://cuenta?code=mio');
+    expect(supabase.auth.exchangeCodeForSession).toHaveBeenCalledWith('mio');
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  test('uno ya usado lo explica', async () => {
-    await abrirEnlace('kinetic://cuenta#error=access_denied&error_code=otp_expired&error_description=x');
-    expect(Alert.alert).toHaveBeenCalledWith('Ese enlace ya no sirve', expect.any(String));
+  test.each([['tokens', `kinetic://cuenta#${TOKENS}&type=signup`], ['un código', 'kinetic://cuenta?code=ajeno']])(
+    'un enlace ajeno con %s no abre ninguna sesión, y dice cómo entrar', async (_caso, url) => {
+      await abrirEnlace(url);
+      expect(supabase.auth.setSession).not.toHaveBeenCalled();
+      expect(recuperacion.auth.setSession).not.toHaveBeenCalled();
+      expect(Alert.alert).toHaveBeenCalledWith('No pudimos iniciar tu sesión', expect.stringContaining('inicia sesión'));
+    });
+
+  test('con la sesión ya abierta, un enlace ajeno no cambia nada ni molesta', async () => {
+    await abrirEnlace(`kinetic://cuenta#${TOKENS}`, { id: 'u1', email: 'ana@correo.com' });
     expect(supabase.auth.setSession).not.toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalled();
   });
+
+  test('cambiar la contraseña usa una sesión aparte, dice de qué cuenta es y no cierra la mía', async () => {
+    await abrirEnlace(`kinetic://reset-password#${TOKENS}&type=recovery`, { id: 'u1', email: 'ana@correo.com' });
+    expect(recuperacion.auth.setSession).toHaveBeenCalledWith({ access_token: 'aaa.b-b_b.ccc', refresh_token: 'rrr' });
+    expect(supabase.auth.setSession).not.toHaveBeenCalled();
+    expect(screen.getByText('Escribe la nueva contraseña de dueno@correo.com.')).toBeTruthy();
+    await cambiarClave();
+    expect(recuperacion.auth.updateUser).toHaveBeenCalledWith({ password: 'secreta2' });
+    expect(recuperacion.auth.signOut).toHaveBeenCalled();
+    expect(llamadas).toEqual([]);
+    expect(screen.queryByLabelText('Nueva contraseña')).toBeNull();
+  });
+
+  test('si es mi propia cuenta, también se cierra aquí', async () => {
+    await abrirEnlace(`kinetic://reset-password#${TOKENS}&type=recovery`, { id: 'u9', email: 'dueno@correo.com' });
+    await cambiarClave();
+    expect(llamadas).toEqual([['salir', undefined]]);
+  });
+
+  test.each([['cuenta', 'Ese enlace ya no sirve'], ['reset-password', 'No se pudo abrir el enlace de recuperación.']])(
+    'uno de %s ya usado lo explica', async (ruta, titulo) => {
+      await abrirEnlace(`kinetic://${ruta}#error=access_denied&error_code=otp_expired&error_description=x`);
+      expect(Alert.alert).toHaveBeenCalledWith(titulo, expect.any(String));
+      expect(screen.queryByLabelText('Nueva contraseña')).toBeNull();
+    });
 });
 
 describe('la sesión se recuerda', () => {

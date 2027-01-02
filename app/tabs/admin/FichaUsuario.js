@@ -2,7 +2,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { supabase } from "../../supabaseClient";
+import { recuperacion } from "../../supabaseClient";
 import { ROLES, invocarAdmin } from "../../utils/admin";
 import { mensajeDeError } from "../../utils/errores";
 import Avatar from "./Avatar";
@@ -65,7 +65,7 @@ export default function FichaUsuario({ usuario, esPropia, onCerrar, onCambio, on
       nota: t("adm_link_note"),
       boton: t("adm_link_confirm"),
       hacer: async () => {
-        const { error: fallo } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: "kinetic://reset-password" });
+        const { error: fallo } = await recuperacion.auth.resetPasswordForEmail(email, { redirectTo: "kinetic://reset-password" });
         if (fallo) throw fallo;
       },
       hecho: t("adm_link_done", { email }),

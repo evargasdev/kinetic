@@ -5,7 +5,7 @@ import { AppState, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import LogoGoogle from '../../componentes/LogoGoogle';
 import { AuthContext } from '../../context/AuthContext';
-import { supabase } from '../../supabaseClient';
+import { recuperacion, supabase } from '../../supabaseClient';
 import { errorApp, mensajeDeError } from '../../utils/errores';
 import { VUELTA, entrarConGoogle, hayGoogle } from '../../utils/google';
 
@@ -117,7 +117,7 @@ export default function Acceso({ modoInicial = 'crear', guardando = false, onLis
   };
 
   const recuperar = () => correoValido() && intentar(async () => {
-    const { error: fallo } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: 'kinetic://reset-password' });
+    const { error: fallo } = await recuperacion.auth.resetPasswordForEmail(email, { redirectTo: 'kinetic://reset-password' });
     if (fallo) throw fallo;
     setAviso(t('access_reset_sent', { email }));
   });

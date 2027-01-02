@@ -1,5 +1,4 @@
 import { NavigationContainer } from '@react-navigation/native';
-import * as Linking from 'expo-linking';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { PaperProvider } from 'react-native-paper';
@@ -52,15 +51,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-const linking = {
-  prefixes: [Linking.createURL('/'), 'kinetic://'],
-  config: {
-    screens: {
-      ResetPassword: 'reset-password',
-    },
-  },
-};
-
+// Los enlaces kinetic:// los atiende AuthContext, no la navegación
 export default function App() {
 
   const [fontsLoaded] = useFonts({
@@ -79,7 +70,7 @@ export default function App() {
       <AvisosWeb />
       <AuthProvider>
         <SafeAreaProvider>
-          <NavigationContainer linking={linking}>
+          <NavigationContainer>
             <PaperProvider>
               <MyNavigation />
             </PaperProvider>

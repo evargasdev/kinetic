@@ -2,7 +2,7 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useNavigation } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -26,8 +26,7 @@ import InterruptorAvisos from "./InterruptorAvisos";
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
-  // ⚡ SE AGREGARON needsPasswordReset Y setNeedsPasswordReset
-  const { user, logout, updateAvatar, needsPasswordReset, setNeedsPasswordReset } = useContext(AuthContext);
+  const { user, logout, updateAvatar } = useContext(AuthContext);
   const { t } = useTranslation(); 
   
   const [uploading, setUploading] = useState(false);
@@ -35,13 +34,6 @@ export default function ProfileScreen() {
   const [newPassword, setNewPassword] = useState("");
   const [isUpdatingPwd, setIsUpdatingPwd] = useState(false);
 
-
-  useEffect(() => {
-    if (needsPasswordReset) {
-      setModalVisible(true);
-      setNeedsPasswordReset(false); // Reseteamos la bandera para que no se cicle
-    }
-  }, [needsPasswordReset, setNeedsPasswordReset]);
 
   const profile = user?.profile;
   const avatarUrl = profile?.foto_url || profile?.avatar_url || null;

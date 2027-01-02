@@ -111,6 +111,8 @@ const resources = {
             access_other_device: "Lo abrí en otro dispositivo",
             access_google: "Continuar con Google",
             access_or_email: "o con tu correo",
+            link_no_session: "No pudimos iniciar tu sesión",
+            link_no_session_msg: "Si confirmaste tu correo, ya quedó listo: inicia sesión con tu contraseña.",
             link_used: "Ese enlace ya no sirve",
             link_used_msg: "Ya se usó o caducó. Si confirmaste tu correo, inicia sesión.",
             access_resend: "Reenviar el correo",
@@ -201,7 +203,7 @@ const resources = {
 
             // Restablecer contraseña
             reset_password_title: "Restablecer contraseña",
-            reset_password_subtitle: "Escribe la nueva contraseña de tu cuenta.",
+            reset_password_subtitle: "Escribe la nueva contraseña de {{email}}.",
             reset_password_validating: "Estamos validando tu enlace de recuperación...",
             reset_password_new: "Nueva contraseña",
             reset_password_confirm: "Confirmar contraseña",
@@ -210,7 +212,6 @@ const resources = {
             success_password_updated: "Tu contraseña fue actualizada. Ahora puedes iniciar sesión de nuevo.",
             error_recovery_link: "No se pudo abrir el enlace de recuperación.",
             saving: "GUARDANDO...",
-            cancel_and_logout: "Cancelar y volver al Login",
 
             // Etiquetas para lectores de pantalla
             back: "Volver",
@@ -568,6 +569,8 @@ const resources = {
             access_other_device: "I opened it on another device",
             access_google: "Continue with Google",
             access_or_email: "or with your email",
+            link_no_session: "We could not sign you in",
+            link_no_session_msg: "If you confirmed your email, it is ready: sign in with your password.",
             link_used: "That link no longer works",
             link_used_msg: "It was already used or has expired. If you confirmed your email, sign in.",
             access_resend: "Resend the email",
@@ -657,7 +660,7 @@ const resources = {
 
             // Restablecer contraseña
             reset_password_title: "Reset password",
-            reset_password_subtitle: "Enter the new password for your account.",
+            reset_password_subtitle: "Enter the new password for {{email}}.",
             reset_password_validating: "Checking your recovery link...",
             reset_password_new: "New password",
             reset_password_confirm: "Confirm password",
@@ -666,7 +669,6 @@ const resources = {
             success_password_updated: "Your password has been updated. You can now sign in again.",
             error_recovery_link: "The recovery link could not be opened.",
             saving: "SAVING...",
-            cancel_and_logout: "Cancel and sign out",
 
             // Etiquetas para lectores de pantalla
             back: "Back",
