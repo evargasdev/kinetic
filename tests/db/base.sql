@@ -17,6 +17,8 @@ CREATE SCHEMA cron;
 CREATE TABLE cron.job (jobid bigint PRIMARY KEY, jobname text, command text, active boolean DEFAULT true);
 CREATE FUNCTION cron.alter_job(job_id bigint, command text DEFAULT NULL, active boolean DEFAULT NULL) RETURNS void LANGUAGE sql AS
 $$ UPDATE cron.job SET command = coalesce($2, job.command), active = coalesce($3, job.active) WHERE jobid = $1 $$;
+CREATE FUNCTION cron.schedule(job_name text, schedule text, command text) RETURNS bigint LANGUAGE sql AS
+$$ INSERT INTO cron.job (jobid, jobname, command) SELECT max(jobid) + 1, $1, $3 FROM cron.job RETURNING jobid $$;
 INSERT INTO cron.job VALUES (1, 'recordatorio-kinetic-diario', 'Bearer sb_secret_prueba'), (2, 'notificaciones-diarias-kinetic', 'Bearer sb_secret_prueba');
 
 -- Sustituto mínimo de Supabase Storage

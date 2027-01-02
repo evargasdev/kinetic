@@ -2,7 +2,6 @@ import Ionicons from "@react-native-vector-icons/ionicons";
 import MaterialIcons from "@react-native-vector-icons/material-icons";
 import { useNavigation } from "@react-navigation/native";
 import * as ImagePicker from "expo-image-picker";
-import * as Notifications from "expo-notifications";
 import React, { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -18,53 +17,12 @@ import {
   TouchableOpacity,
   View
 } from "react-native";
-import { Switch } from "react-native-paper";
 
 import { AuthContext } from "../../context/AuthContext";
 import i18n from "../../i18n";
 import { supabase } from "../../supabaseClient";
 import { mensajeDeError } from "../../utils/errores";
-
-// ⚡ NUEVO: Interruptor inteligente que lee los permisos reales del teléfono
-const NotificationSwitch = ({ t }) => {
-  const [isSwitchOn, setIsSwitchOn] = useState(false);
-
-  // Verificar estado real de las notificaciones al cargar la pantalla
-  useEffect(() => {
-    Notifications.getPermissionsAsync().then(status => {
-      setIsSwitchOn(status.granted);
-    });
-  }, []);
-
-  const onToggleSwitch = async () => {
-    if (!isSwitchOn) {
-      // Intenta pedir permiso si estaba apagado
-      const { status } = await Notifications.requestPermissionsAsync();
-      setIsSwitchOn(status === 'granted');
-      if (status !== 'granted') {
-        Alert.alert(
-          t("permission_denied", "Permiso Denegado"), 
-          t("enable_notifications_settings", "Debes activar las notificaciones desde la configuración de tu teléfono.")
-        );
-      }
-    } else {
-      // Limitación de OS: No podemos "apagar" notificaciones desde la app, solo desde ajustes
-      Alert.alert(
-        t("system_settings", "Configuración de Sistema"), 
-        t("disable_notifications_settings", "Para desactivar las notificaciones por completo, por favor hazlo desde los ajustes de tu dispositivo.")
-      );
-    }
-  };
-
-  return (
-    <Switch 
-      accessibilityLabel={t("push_notifications", "Push Notifications")}
-      value={isSwitchOn} 
-      onValueChange={onToggleSwitch} 
-      theme={{ colors: { primary: '#88adff' } }} 
-    />
-  );
-};
+import InterruptorAvisos from "./InterruptorAvisos";
 
 export default function ProfileScreen() {
   const navigation = useNavigation();
@@ -257,14 +215,14 @@ export default function ProfileScreen() {
           <Text style={styles.cardTitle}>{t("system_preferences", "SYSTEM PREFERENCES")}</Text>
 
           <View style={styles.row}>
-            <View style={styles.rowLeft}>
+            <View style={[styles.rowLeft, styles.rowGrow]}>
               <MaterialIcons name="notifications" size={22} color="#88adff" />
-              <View>
+              <View style={styles.rowGrow}>
                 <Text style={styles.rowTitle}>{t("push_notifications", "Push Notifications")}</Text>
                 <Text style={styles.rowSubtitle}>{t("alerts_milestones", "Alerts and reminders")}</Text>
               </View>
             </View>
-            <NotificationSwitch t={t} />
+            <InterruptorAvisos />
           </View>
 
           <TouchableOpacity accessibilityRole="button" style={styles.row} onPress={changeAppLanguage}>
@@ -370,6 +328,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontFamily: "Lexend_700Bold", fontSize: 14, color: "#eeeef0", marginBottom: 5 },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginVertical: 10 },
   rowLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
+  rowGrow: { flex: 1 },
   rowTitle: { fontFamily: "Manrope_600SemiBold", fontSize: 13, color: "#eeeef0" },
   rowSubtitle: { fontFamily: "Manrope_400Regular", fontSize: 13, color: "#aaabad" },
   logoutBtn: { marginTop: 20, flexDirection: "row", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "rgba(255, 113, 108, 0.3)", backgroundColor: "rgba(255, 113, 108, 0.05)", padding: 14, borderRadius: 12, gap: 8 },

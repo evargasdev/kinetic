@@ -180,18 +180,60 @@ test('una cuenta suspendida no usa sus rutinas, y al eliminarla se borran', asyn
   assert.equal((await db.query('SELECT id FROM public.rutinas')).rows.length, 0);
 });
 
-test('queda un solo recordatorio diario activo', async () => {
-  const { rows } = await db.query('SELECT jobname FROM cron.job WHERE active');
-  assert.deepEqual(rows, [{ jobname: 'notificaciones-diarias-kinetic' }]);
+test('quedan activos un recordatorio diario y el resumen semanal', async () => {
+  const { rows } = await db.query('SELECT jobname FROM cron.job WHERE active ORDER BY jobname');
+  assert.deepEqual(rows, [{ jobname: 'notificaciones-diarias-kinetic' }, { jobname: 'resumen-semanal-kinetic' }]);
 });
 
 test('las tareas de cron no llevan claves escritas', async () => {
   const { rows } = await db.query('SELECT command FROM cron.job');
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 3);
   for (const { command } of rows) {
     assert.doesNotMatch(command, /Bearer|sb_secret_/);
     assert.match(command, /vault\.decrypted_secrets/);
   }
+});
+
+const resumen = async () => (await como('service_role', null, "SELECT * FROM public.fn_resumen_semanal('2026-12-27')"));
+const conAvisos = () => db.exec(`
+  DELETE FROM public.registro_progreso;
+  UPDATE public.usuarios SET push_token = 'ana' WHERE usuario_id = '${ANA}';
+  UPDATE public.usuarios SET push_token = 'beto' WHERE usuario_id = '${BETO}';
+  INSERT INTO public.registro_progreso (usuario_id, ejercicio_api_id, nombre_ejercicio, peso_kg, repeticiones, pr_calculado_1rm, fecha) VALUES
+    ('${ANA}', '1', 'squat', 50, 10, 60, '2026-12-20'), -- semana anterior
+    ('${ANA}', '1', 'squat', 60, 10, 70, '2026-12-21'), -- récord
+    ('${ANA}', '1', 'squat', 70, 10, 80, '2026-12-27'), -- el mismo ejercicio cuenta una vez
+    ('${ANA}', '2', 'bench', 40, 10, 50, '2026-12-27'), -- primera vez: no es récord
+    ('${ANA}', '3', 'row', 40, 10, 50, '2026-12-28'), -- fuera de la semana
+    ('${BETO}', '1', 'squat', 50, 10, 60, '2026-12-20');
+`);
+
+test('el resumen semanal cuenta días y récords, solo de quien entrenó', async () => {
+  await conAvisos();
+  assert.deepEqual(await resumen(), [{ push_token: 'ana', dias: 2, records: 1 }]);
+});
+
+test('quien apaga los avisos o está suspendido no recibe el resumen', async () => {
+  await conAvisos();
+  await ana(`UPDATE public.usuarios SET notificaciones = false WHERE usuario_id = '${ANA}'`);
+  assert.deepEqual(await resumen(), []);
+  await ana(`UPDATE public.usuarios SET notificaciones = true WHERE usuario_id = '${ANA}'`);
+  assert.equal((await resumen()).length, 1);
+  await suspenderAna();
+  assert.deepEqual(await resumen(), []);
+});
+
+test('nadie más puede leer los resúmenes ni apagar los avisos de otro', async () => {
+  await assert.rejects(ana('SELECT * FROM public.fn_resumen_semanal()'), SIN_PERMISO);
+  await assert.rejects(como('anon', null, 'SELECT * FROM public.fn_resumen_semanal()'), SIN_PERMISO);
+  assert.deepEqual(await ana(`UPDATE public.usuarios SET notificaciones = false WHERE usuario_id = '${BETO}' RETURNING id`), []);
+});
+
+test('un teléfono solo recibe los avisos de la última cuenta que entró', async () => {
+  await conAvisos();
+  await ana(`UPDATE public.usuarios SET push_token = 'beto' WHERE usuario_id = '${ANA}'`);
+  const { rows } = await db.query('SELECT usuario_id FROM public.usuarios WHERE push_token IS NOT NULL');
+  assert.deepEqual(rows, [{ usuario_id: ANA }]);
 });
 
 test('el bucket de avatares tiene los mismos límites que la app', async () => {

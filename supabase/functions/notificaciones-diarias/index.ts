@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { mensajesDiarios, mensajesSemanales } from './mensajes.ts'
 
 // Expo acepta como máximo 100 mensajes por petición
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
@@ -28,26 +29,24 @@ serve(async (req: Request) => {
 
   const supabase = createClient(supabaseUrl, serviceRoleKey)
 
-  // 2. Usuarios activos con token de Expo registrado
-  const { data: usuarios, error } = await supabase
-    .from('usuarios')
-    .select('push_token')
-    .not('push_token', 'is', null)
-    .or('activo.is.null,activo.eq.true') // neq(false) excluiría los NULL
+  // 2. Sin cuerpo, el recordatorio diario; con {"tipo": "semanal"}, el resumen
+  const { tipo } = await req.json().catch(() => ({}))
+  const { data, error } = tipo === 'semanal'
+    ? await supabase.rpc('fn_resumen_semanal')
+    : await supabase
+      .from('usuarios')
+      .select('push_token')
+      .not('push_token', 'is', null)
+      .eq('notificaciones', true)
+      .or('activo.is.null,activo.eq.true') // neq(false) excluiría los NULL
 
   if (error) {
     return json({ error: error.message }, 500)
   }
 
-  const tokens = [...new Set((usuarios ?? []).map((u: { push_token: string }) => u.push_token))]
-    .filter((t) => typeof t === 'string' && t.startsWith('ExponentPushToken'))
-
-  const messages = tokens.map((to) => ({
-    to,
-    sound: 'default',
-    title: '¡Es hora de moverte!',
-    body: 'El sedentarismo no descansa, y nosotros tampoco. ¡Registra tu actividad de hoy en Kinetic!',
-  }))
+  const messages = tipo === 'semanal'
+    ? mensajesSemanales(data ?? [])
+    : mensajesDiarios((data ?? []).map((u: { push_token: string }) => u.push_token))
 
   // 3. Enviar a Expo en lotes
   const fallos: unknown[] = []

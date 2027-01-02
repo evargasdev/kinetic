@@ -13,8 +13,8 @@ const resources = {
             height: "Altura",
             objective: "Objetivo",
             system_preferences: "Preferencias del Sistema",
-            push_notifications: "Notificaciones Push",
-            alerts_milestones: "Alertas de metas",
+            push_notifications: "Notificaciones",
+            alerts_milestones: "Recordatorio diario y resumen semanal",
             language: "Idioma",
             current_language: "Español",
             edit_profile: "Editar perfil",
@@ -184,8 +184,7 @@ const resources = {
             password_label: "Contraseña",
             permission_denied: "Permiso denegado",
             enable_notifications_settings: "Debes activar las notificaciones desde la configuración de tu teléfono.",
-            system_settings: "Configuración del sistema",
-            disable_notifications_settings: "Para desactivar las notificaciones por completo, hazlo desde los ajustes de tu dispositivo.",
+            notifications_save_error: "No se pudo guardar el cambio de las notificaciones.",
             default_athlete: "Atleta",
 
             // Editar y borrar entrenamientos
@@ -469,8 +468,8 @@ const resources = {
             height: "Height",
             objective: "Objective",
             system_preferences: "System Preferences",
-            push_notifications: "Push Notifications",
-            alerts_milestones: "Alerts for milestones",
+            push_notifications: "Notifications",
+            alerts_milestones: "Daily reminder and weekly summary",
             language: "Language",
             current_language: "English",
             edit_profile: "Edit Profile",
@@ -641,8 +640,7 @@ const resources = {
             password_label: "Password",
             permission_denied: "Permission Denied",
             enable_notifications_settings: "Turn on notifications from your phone settings.",
-            system_settings: "System Settings",
-            disable_notifications_settings: "To turn notifications off completely, use your device settings.",
+            notifications_save_error: "Your notification setting could not be saved.",
             default_athlete: "Athlete",
 
             // Editar y borrar entrenamientos

@@ -26,7 +26,7 @@ Notifications.setNotificationHandler({
 export const AuthContext = createContext({});
 
 // 🔔 Registra el token de Expo del dispositivo en el perfil del usuario
-async function registerForPushNotificationsAsync(userId) {
+export async function registrarAvisos(userId) {
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
@@ -195,7 +195,7 @@ export const AuthProvider = ({ children }) => {
           const activo = await fetchUserProfile(session.user);
           if (activo && pushRegisteredFor.current !== session.user.id) {
             pushRegisteredFor.current = session.user.id;
-            registerForPushNotificationsAsync(session.user.id);
+            registrarAvisos(session.user.id);
           }
         } catch (error) {
           console.error("Error Auth:", error);
