@@ -2,6 +2,7 @@ import { decode } from 'base64-arraybuffer';
 import * as FileSystem from 'expo-file-system/legacy';
 import { supabase } from '../supabaseClient';
 import { errorApp } from './errores';
+import { limpiarFoto } from './limpiarFoto';
 
 // Mismos límites que el bucket "avatars" (supabase/migrations/*_limitar_avatares.sql)
 export const MAX_BYTES = 5 * 1024 * 1024;
@@ -31,7 +32,7 @@ export const cambiarAvatar = async ({ userId, imageUri, fotoAnterior }) => {
   const contentType = MIME_POR_EXTENSION[extension];
   if (!contentType) throw errorApp('photo_type_error');
 
-  const contenido = decode(await FileSystem.readAsStringAsync(imageUri, { encoding: 'base64' }));
+  const contenido = limpiarFoto(decode(await FileSystem.readAsStringAsync(imageUri, { encoding: 'base64' })));
   if (contenido.byteLength > MAX_BYTES) throw errorApp('photo_size_error');
 
   const bucket = supabase.storage.from('avatars');

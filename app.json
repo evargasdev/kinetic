@@ -18,6 +18,7 @@
         "foregroundImage": "./assets/icono-adaptable.png",
         "backgroundColor": "#0c0e10"
       },
+      "allowBackup": false,
       "package": "com.kinetic",
       "googleServicesFile": "./google-services.json",
       "blockedPermissions": [
